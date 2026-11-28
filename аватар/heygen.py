@@ -128,7 +128,7 @@ def vyvod(a, rezhim, p, zametki):
 
 def litso(a, p):
     eng, _, _ = MODELI[model(a)]
-    p.update({"engine": dict(eng), "motionPrompt": DVIZHENIE, "resolution": "1080p"})
+    p.update({"engine": dict(eng), "motionPrompt": DVIZHENIE, "resolution": "1080p"})  # потолок коннектора; боевое лицо — 2K прямым API v3, см. модули/аватар.md (28.11)
     p["motionExpressiveness"] = "less"
     return p
 
