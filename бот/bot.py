@@ -1,7 +1,9 @@
-"""Telegram-бот завода: пульт с телефона на официальном канале Claude Code (плагин telegram@claude-plugins-official).
+"""Telegram-бот завода: пульт с телефона на официальном канале Claude Code (плагин telegram@claude-plugins-official;
+новый Claude Code ставит его как telegram@anthropic-plugin-directory — `plagin` переименовывает).
 Mac и Windows. Порядок — модули/бот.md. Токен бота читается из ~/.claude/.env (TELEGRAM_BOT_TOKEN), в чат не попадает.
 
   py bot.py proverka      что есть: Claude Code в терминале, Bun, плагин, токен, свой chat id
+  py bot.py plagin        поставить плагин Telegram под именем из списка разрешённых каналов (claude-plugins-official)
   py bot.py nastroit      токен → канал Claude Code; ждёт, пока человек нажмёт Start у бота; запоминает его chat id;
                           тестовое сообщение; плагин выключен для всех чатов и включается только в окне бота
   py bot.py avtozapusk    окно бота открывается само при входе в компьютер (Windows — папка «Автозагрузка», Mac — объекты входа)
@@ -13,7 +15,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import zavod_obshchee as Z
 
-PLAGIN = "telegram@claude-plugins-official"
+PLAGIN = "telegram@claude-plugins-official"   # только это имя Claude Code пускает в --channels (список разрешённых)
+MARKET = "anthropics/claude-plugins-official"
 CLAUDE = Z.HOME / ".claude"
 KANAL_ENV = CLAUDE / "channels" / "telegram" / ".env"
 BOT_SETTINGS = CLAUDE / "zavod-bot.json"           # включает плагин только в окне бота
@@ -39,6 +42,33 @@ def bun():
     return shutil.which("bun") or next((str(p) for p in (Z.HOME / ".bun" / "bin" / ("bun.exe" if Z.WIN else "bun"),) if p.exists()), None)
 
 
+def plagin_ustanovlen():
+    f = CLAUDE / "plugins" / "installed_plugins.json"
+    try:
+        return PLAGIN in json.loads(f.read_text(encoding="utf-8")).get("plugins", {})
+    except (OSError, ValueError):
+        return False
+
+
+def plagin():
+    """Новый Claude Code (с ноября 2026) ставит плагин как telegram@anthropic-plugin-directory — а канал бота пускает
+    только telegram@claude-plugins-official. Плагин тот же, меняем имя: добавляем официальный маркетплейс и ставим с --replace."""
+    if plagin_ustanovlen():
+        print(f"✓ плагин {PLAGIN} уже стоит"); return True
+    cli = claude_cli()
+    if not cli:
+        sys.exit("нет Claude Code в терминале — сначала поставь его (bot.py proverka)")
+    run = lambda *a: subprocess.run([cli, "plugin", *a], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    run("marketplace", "add", MARKET)                      # уже добавлен — не страшно
+    r = run("install", PLAGIN)
+    if not plagin_ustanovlen():                            # стоит под другим именем → переименовать
+        r = run("install", PLAGIN, "--replace")
+    if plagin_ustanovlen():
+        print(f"✓ плагин {PLAGIN} установлен"); return True
+    sys.exit(f"плагин не встал:\n{(r.stdout + r.stderr).strip()[-600:]}\nвручную: claude plugin marketplace add {MARKET}, "
+             f"потом claude plugin install {PLAGIN} --replace")
+
+
 def proverka():
     vse = True
     def stroka(est, chto, kak):
@@ -49,9 +79,7 @@ def proverka():
            "Windows: powershell -c \"irm https://claude.ai/install.ps1 | iex\"; Mac: curl -fsSL https://claude.ai/install.sh | bash")
     stroka(bun(), "Bun (на нём работает канал Telegram)",
            "Windows: powershell -c \"irm bun.sh/install.ps1 | iex\"; Mac: curl -fsSL https://bun.sh/install | bash")
-    pl = subprocess.run([claude_cli(), "plugin", "list"], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout \
-        if claude_cli() else ""
-    stroka("telegram" in pl, "плагин Telegram установлен", f"claude plugin install {PLAGIN}")
+    stroka(plagin_ustanovlen(), f"плагин Telegram установлен ({PLAGIN})", "py bot.py plagin")
     stroka(Z.est_kluch("TELEGRAM_BOT_TOKEN"), "токен бота в ~/.claude/.env", "@BotFather → /newbot → токен в файл ключей")
     stroka(Z.est_kluch("TELEGRAM_CHAT_ID"), "бот знает тебя (chat id)", "py bot.py nastroit")
     stroka(KANAL_ENV.exists() and BOT_SETTINGS.exists(), "канал настроен", "py bot.py nastroit")
@@ -60,6 +88,7 @@ def proverka():
 
 
 def nastroit():
+    plagin()
     me = tg("getMe")
     if not me.get("ok"):
         sys.exit("токен не подошёл: проверь, что вставлен целиком (@BotFather → /mybots → API Token)")
@@ -130,4 +159,4 @@ def avtozapusk():
 
 
 cmd = (sys.argv[1:] or ["proverka"])[0]
-{"proverka": proverka, "nastroit": nastroit, "zapusk": zapusk, "avtozapusk": avtozapusk}.get(cmd, lambda: sys.exit(__doc__))()
+{"proverka": proverka, "plagin": plagin, "nastroit": nastroit, "zapusk": zapusk, "avtozapusk": avtozapusk}.get(cmd, lambda: sys.exit(__doc__))()
