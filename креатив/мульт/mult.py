@@ -60,9 +60,11 @@ DVIZH = {
 # Говорящий план (любой стиль): Wan 2.7 получает ТОЧНЫЙ кадр (start-image) и кусок готового голоса ElevenLabs (audio) и двигает губы под него.
 # Свой звук модель не делает — в ролик идёт наш голос. MAGI-2 сюда не годится: с аудио он не берёт start-image (только референсы) и генерирует
 # свой звук; Intone — 49 кр. за 4 с. Проверка 03.12.2026 — модули/разоблачение.md, «Проба липсинка».
-GOVORIT = ("Animate this exact image. {kto} speaks the line from the audio with clear lip sync that matches the audio exactly, expressive "
-           "cartoon facial acting (eyebrows, eyes, small head and hand gestures). Only {kto} moves the mouth; everyone else keeps the mouth "
-           "closed and only reacts with the face. ")
+# Не только губы: без игры телом и камеры план мёртвый (автор 03.12: «двигается только липсинк — не годится»). В dvizhenie — 2–3 действия
+# по ходу реплики (жест предметом, поза, эмоция меняется) + реакция второго героя + движение камеры. Проверено 03.12 на Wan 2.7.
+GOVORIT = ("Animate this exact image. {kto} speaks the line from the audio with precise lip sync, every syllable matches the audio. "
+           "Full-body cartoon acting, not just the mouth: big expressive gestures, posture and emotion change during the line, eyebrows and "
+           "eyes act. Only {kto} moves the mouth; everyone else keeps the mouth closed and reacts with face and body. ")
 REF = "Same {kto} as in the reference image, same face, same costume, same drawing style. "
 BEZ_LICA = ("Never show {imya}'s face: seen from behind, or face hidden in deep shadow, or cropped out of frame. ")
 ZAGOLOVOK = " Leave empty sky or calm empty space in the upper third of the frame for a title."
