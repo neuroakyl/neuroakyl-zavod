@@ -312,13 +312,18 @@ def zapustit(p, s, klyuch, model, params, prompt, media, out, kassa):
         zapisat(p, s)
         print(f"  {klyuch}: запущено {model}, {c:g} кр., id {jid}")
     job = None
-    for _ in range(3):
+    for popytka in range(10):  # сеть рвётся на долгом ожидании («no response received») — задача уже оплачена, просто ждём заново
         try:
             jj = jobs_iz(hf("generate", "wait", jid, "--quiet", "--timeout", "20m", timeout=1300))
             job = jj[0] if jj else None
             break
         except subprocess.TimeoutExpired:
             continue
+        except RuntimeError as e:
+            if "no response" not in str(e) and "timeout" not in str(e).lower():
+                raise
+            print(f"  {klyuch}: сеть оборвалась на ожидании, жду снова ({popytka + 1}/10)")
+            time.sleep(15)
     st = (job or {}).get("status", "")
     url = url_iz(job or {})
     if not url:
