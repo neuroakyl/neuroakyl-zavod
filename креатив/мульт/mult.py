@@ -75,9 +75,26 @@ KLIP = {
     "obychnyy": ("kling3_0", {"mode": "pro", "sound": "off", "duration": "5"}, 7.5),
     "glavnyy": ("kling4_0", {"mode": "image-to-video", "resolution": "1080p", "duration": "5"}, 18.75),
     "deshevyy": ("kling3_0", {"mode": "std", "sound": "off", "duration": "5"}, 6.25),
+    # Seedance 2.0 — цена за СЕКУНДУ, длина = длина плана (4–15 с). Звук модели выключен: в ролик идёт наш голос и наши SFX.
+    "seedance": ("seedance_2_0", {"mode": "std", "resolution": "720p", "generate_audio": "false", "genre": "comedy"}, 4.5),
+    "seedance_fast": ("seedance_2_0", {"mode": "fast", "resolution": "720p", "generate_audio": "false", "genre": "comedy"}, 2.5),
 }
-# Говорящий: цена за СЕКУНДУ (Wan 2.7 1080p — 2,5 кр./с, 720p — 1,5; длина 2–15 с; generate cost 03.12.2026). Длина = длина куска голоса плана.
-GOVOR = ("wan2_7", {"resolution": "1080p"}, 2.5, 2)
+POSEK = {"seedance": (4, 15), "seedance_fast": (4, 15)}  # режимы с ценой за секунду: (мин, макс) длины
+# Говорящий: цена за СЕКУНДУ, длина = длина куска голоса плана (generate cost 03.12.2026). Выбор — "govor" в plan.json (по умолчанию wan).
+# (модель, параметры, кр./с, мин. длина, флаг аудио). wan: Wan 2.7 1080p, держит кадр точно, 2–15 с. seedance: Seedance 2.0 720p, игра телом
+# и камера живее (выбор автора 03.12.2026 после пробы «Wan слева / Seedance справа»), 4–15 с, аудио-референс 2–15 с, первые ~0,5 с уходит от кадра.
+GOVOR_M = {
+    "wan": ("wan2_7", {"resolution": "1080p"}, 2.5, 2, "audio"),
+    "seedance": ("seedance_2_0", {"mode": "std", "resolution": "720p", "generate_audio": "false", "genre": "comedy"}, 4.5, 4, "audio-references"),
+    "seedance_fast": ("seedance_2_0", {"mode": "fast", "resolution": "720p", "generate_audio": "false", "genre": "comedy"}, 2.5, 4, "audio-references"),
+}
+
+
+def govor(pl):
+    g = pl.get("govor", "wan")
+    if g not in GOVOR_M:
+        sys.exit(f"✗ plan.json: govor «{g}» — бывает {', '.join(GOVOR_M)}")
+    return GOVOR_M[g]
 # Религиозный запрет, настройкой не снимается (тот же, что в kreativ.py — менять в обоих)
 CLEAN = re.compile(r"[^a-z0-9а-яёңөүәіұқғһ-]")  # как в kreativ.py
 ZAPRET = r"пророк|мухамм[аеу]д|мухаммад|магомет|ﷺ|пайгамбар|prophet|muhamm[ae]d|mohamm[ae]d|allah|аллах|кудай"
@@ -400,14 +417,21 @@ def c_smeta(a):
         if x.get("govorit"):
             i = pl["plany"].index(x)
             dl = ((starts[i + 1] if i + 1 < len(starts) else end) - starts[i]) if words else float(x.get("dlina", 4))
-            sv += GOVOR[2] * max(GOVOR[3], int(-(-dl // 1)))
+            G = govor(pl)
+            sv += G[2] * min(15, max(G[3], int(-(-dl // 1))))
             gv += 1
         else:
-            sv += KLIP.get(rezhim_klipa(pl, x), KLIP["obychnyy"])[2]
+            r = rezhim_klipa(pl, x)
+            if r in POSEK:
+                i = pl["plany"].index(x)
+                dl = ((starts[i + 1] if i + 1 < len(starts) else end) - starts[i]) if words else float(x.get("dlina", 4))
+                sv += KLIP[r][2] * dlina_posek(r, dl)
+            else:
+                sv += KLIP.get(r, KLIP["obychnyy"])[2]
     print(f"Стиль {stil(pl)}, формат {pl.get('format')} ({FORMAT[pl.get('format', 'vertical')]}), планов {len(pl['plany'])}")
     print(f"  герои: {len(g)} × {KARTINKA[2]} = {KARTINKA[2] * len(g):g} кр.")
     print(f"  кадры: {len(k)} × {KARTINKA[2]} = {KARTINKA[2] * len(k):g} кр.   (запас на переделки ~+30%)")
-    print(f"  клипы: {len(kl)} (из них главных {kg} × {KLIP['glavnyy'][2]}, говорящих {gv} × {GOVOR[2]} кр./с, обычный {KLIP['obychnyy'][2]}, "
+    print(f"  клипы: {len(kl)} (из них главных {kg} × {KLIP['glavnyy'][2]}, говорящих {gv} × {govor(pl)[2]} кр./с ({pl.get('govor', 'wan')}), обычный {KLIP['obychnyy'][2]}, "
           f"дешёвый {KLIP['deshevyy'][2]}) = {sv:g} кр.   (запас ~+25%)")
     print(f"  ИТОГО ≈ {sk + sv:g} кр., с запасом ≈ {round(sk * 1.3 + sv * 1.25)} кр.")
     print("Порядок «да»: герои + кадры → лист → «да» на вид → клипы. Цены сверены 03.12.2026, точную каждую задачу скрипт спросит у Higgsfield.")
@@ -480,10 +504,11 @@ def c_klipy(a):
         if rezhim == "govorit":
             pr = prompt_govorit(pl, k)
             check_zapret(pl, pr)
+            G = govor(pl)
             audio, sek = kusok_golosa(p, pl, pl["plany"].index(k))
-            params = dict(GOVOR[1], aspect_ratio=FORMAT[pl.get("format", "vertical")], duration=str(sek))
-            media = [("start-image", ks["id"]), ("audio", str(audio))]
-            if zapustit(p, s, f"klip:{k['n']}", GOVOR[0], params, pr, media, p / "klipy" / f"{k['n']}.mp4", kassa) is None:
+            params = dict(G[1], aspect_ratio=FORMAT[pl.get("format", "vertical")], duration=str(sek))
+            media = [("start-image", ks["id"]), (G[4], str(audio))] + refy_geroev(pl, s, k, G[0])
+            if zapustit(p, s, f"klip:{k['n']}", G[0], params, pr, media, p / "klipy" / f"{k['n']}.mp4", kassa) is None:
                 break
             gotovye.append(k["n"])
             continue
@@ -493,7 +518,13 @@ def c_klipy(a):
             sys.exit(f"✗ План {k['n']}: klip «{rezhim}» — бывает true/false или {', '.join(KLIP)}")
         vid = KLIP[rezhim]
         params = dict(vid[1], aspect_ratio=FORMAT[pl.get("format", "vertical")])
-        if zapustit(p, s, f"klip:{k['n']}", vid[0], params, pr, [("start-image", ks["id"])], p / "klipy" / f"{k['n']}.mp4", kassa) is None:
+        if rezhim in POSEK:
+            _, words, starts, end = raskladka(p, pl)
+            i = pl["plany"].index(k)
+            dl = ((starts[i + 1] if i + 1 < len(starts) else end) - starts[i]) if words else float(k.get("dlina", 4))
+            params["duration"] = str(dlina_posek(rezhim, dl))
+        media = [("start-image", ks["id"])] + refy_geroev(pl, s, k, vid[0])
+        if zapustit(p, s, f"klip:{k['n']}", vid[0], params, pr, media, p / "klipy" / f"{k['n']}.mp4", kassa) is None:
             break
         gotovye.append(k["n"])
     rows = []
@@ -546,8 +577,33 @@ def kusok_golosa(p, pl, i):
     a, b = starts[i], (starts[i + 1] if i + 1 < len(starts) else end)
     out = p / "klipy" / f"_a{pl['plany'][i]['n']}.mp3"
     out.parent.mkdir(exist_ok=True)
-    subprocess.run([Z.programma("ffmpeg"), "-y", "-v", "error", "-ss", f"{a:.3f}", "-t", f"{b - a:.3f}", "-i", str(golos), "-b:a", "192k", str(out)], check=True)
-    return out, max(GOVOR[3], int(-(-(b - a) // 1)))
+    G = govor(pl)
+    if b - a > 15:
+        sys.exit(f"✗ План {pl['plany'][i]['n']}: кусок голоса {b - a:.1f} с, модель берёт до 15 с. Раздели план на два")
+    # аудио-референс Seedance — от 2 с: короткий кусок добиваем тишиной (губы закроются, лишнее на сборке обрежется)
+    pad = ["-af", "apad=whole_dur=2.05"] if G[0] == "seedance_2_0" and b - a < 2.05 else []
+    subprocess.run([Z.programma("ffmpeg"), "-y", "-v", "error", "-ss", f"{a:.3f}", "-t", f"{b - a:.3f}", "-i", str(golos)] + pad +
+                   ["-b:a", "192k", str(out)], check=True)
+    return out, min(15, max(G[3], int(-(-(b - a) // 1))))
+
+
+def dlina_posek(rezhim, dl):
+    lo, hi = POSEK[rezhim]
+    if dl > hi:
+        sys.exit(f"✗ План длиной {dl:.1f} с, модель берёт до {hi} с. Раздели план на два")
+    return min(hi, max(lo, int(-(-dl // 1))))
+
+
+def refy_geroev(pl, s, k, model):
+    """Seedance держит лица по картинкам-паспортам героев плана (кроме start-image — до 8 штук). Остальным моделям не передаём."""
+    if model != "seedance_2_0":
+        return []
+    out = []
+    for g in k.get("geroi", [])[:6]:
+        gs = s.get(f"geroi:{g}", {})
+        if g in pl.get("geroi", {}) and gs.get("status") == "gotovo":
+            out.append(("image-references", gs["id"]))
+    return out
 
 
 def c_sobrat(a):

@@ -5,6 +5,11 @@
   [--model МЫРЗА=eleven_v3]                  модель роли (по умолчанию eleven_v4). Голосам из Voice Design на ky — eleven_v3:
                                              на v4 они съезжают в казахский акцент (проверено распознаванием 03.12.2026)
   [--stability 0.4]                          живость голосов-персонажей (ниже — эмоциональнее; теги [chuckles] [excited] работают)
+  [--tempo 1.1]                              ускорить весь готовый диалог (ffmpeg atempo, тембр не меняется; тайминги пересчитаны).
+                                             Норма формата — 124–141 слово в минуту и ≤120 с: eleven_v3 на ky читает ~115 сл./мин
+  [--maks 120]                               длиннее N секунд — темп сам поднимается до N (не выше ×1.4)
+  [--zanovo 8,14]                            переозвучить только эти реплики; остальные берутся из ПАПКА/golos/_kuski/
+                                             (кэш: реплика с тем же текстом, голосом и настройками не озвучивается второй раз)
 
 СЦЕНАРИЙ.txt — реплика на строку: «ИМЯ: текст». Пустые строки и строки с # пропускаются. Имя — как в --rol (регистр не важен).
 Каждая реплика озвучивается своим голосом через golos.py навыка montazh (v4; скорость --speed, без неё — его ky ×1.2), потом всё
@@ -81,7 +86,10 @@ def main():
     ap.add_argument("--skript", action="append", default=[], help="ИМЯ=путь к своему golos.py (клон автора)")
     ap.add_argument("--model", action="append", default=[], help="ИМЯ=модель ElevenLabs для роли (eleven_v3 / eleven_v4)")
     ap.add_argument("--stability", type=float, default=None)
+    ap.add_argument("--tempo", type=float, default=1.0)
     ap.add_argument("--pauza", type=float, default=0.08)
+    ap.add_argument("--maks", type=float, default=None)
+    ap.add_argument("--zanovo", default="", help="номера реплик через запятую: озвучить заново, остальное из кэша")
     ap.add_argument("--fake", action="store_true")
     a = ap.parse_args()
     roli = {}
@@ -113,8 +121,20 @@ def main():
         td = pathlib.Path(td)
         tishina = td / "pauza.wav"
         subprocess.run([ff, "-y", "-v", "error", "-f", "lavfi", "-i", f"anullsrc=r=48000:cl=stereo", "-t", f"{a.pauza:.3f}", str(tishina)], check=True)
+        zanovo = {int(x) for x in a.zanovo.replace(" ", "").split(",") if x}
+        kesh = p / "golos" / "_kuski"
         for n, (rol, tekst) in enumerate(rr, 1):
-            wav, ww = ozvuchit(tekst, roli[rol], a.lang, td / f"{n:03d}", a.fake, skripty.get(rol), a.speed, modeli.get(rol), a.stability)
+            meta = {"tekst": tekst, "voice": roli[rol], "lang": a.lang, "skript": skripty.get(rol), "speed": a.speed,
+                    "model": modeli.get(rol), "stability": a.stability, "fake": a.fake}
+            kd = kesh / f"{n:03d}"
+            if n not in zanovo and (kd / "meta.json").exists() and json.loads((kd / "meta.json").read_text(encoding="utf-8")) == meta:
+                wav, ww = kd / "voice.wav", json.loads((kd / "words.json").read_text(encoding="utf-8"))
+            else:
+                wav, ww = ozvuchit(tekst, roli[rol], a.lang, td / f"{n:03d}", a.fake, skripty.get(rol), a.speed, modeli.get(rol), a.stability)
+                kd.mkdir(parents=True, exist_ok=True)
+                shutil.copy(wav, kd / "voice.wav"); wav = kd / "voice.wav"
+                (kd / "words.json").write_text(json.dumps(ww, ensure_ascii=False), encoding="utf-8")
+                (kd / "meta.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
             d = dlit(wav)
             words += [{**w, "start": round(w["start"] + t, 3), "end": round(w["end"] + t, 3)} for w in ww]
             info.append({"n": n, "rol": rol, "tekst": tekst, "start": round(t, 3), "end": round(t + d, 3)})
@@ -125,12 +145,21 @@ def main():
         spisok.write_text("".join(f"file '{k.as_posix()}'\n" for k in kuski[:-1]), encoding="utf-8")
         sklejka = td / "all.wav"
         subprocess.run([ff, "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(spisok), "-c", "copy", str(sklejka)], check=True)
-        subprocess.run([ff, "-y", "-v", "error", "-i", str(sklejka), "-af", "loudnorm=I=-16:TP=-1.5:LRA=7", "-ar", "44100", "-b:a", "192k",
+        if a.maks and t / a.tempo > a.maks:
+            a.tempo = min(1.4, round(t / a.maks + 0.005, 3))
+            print(f"  темп поднят до ×{a.tempo}, чтобы уложиться в {a.maks:.0f} с")
+        if not 0.8 <= a.tempo <= 1.4:
+            sys.exit("✗ --tempo от 0.8 до 1.4")
+        subprocess.run([ff, "-y", "-v", "error", "-i", str(sklejka), "-af", f"atempo={a.tempo},loudnorm=I=-16:TP=-1.5:LRA=7", "-ar", "44100", "-b:a", "192k",
                         str(p / "golos" / "voice.mp3")], check=True)
+    k = 1 / a.tempo
+    words = [{**w, "start": round(w["start"] * k, 3), "end": round(w["end"] * k, 3)} for w in words]
+    info = [{**r, "start": round(r["start"] * k, 3), "end": round(r["end"] * k, 3)} for r in info]
+    t *= k
     (p / "golos" / "words.json").write_text(json.dumps(words, ensure_ascii=False, indent=1), encoding="utf-8")
     (p / "golos" / "repliki.json").write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"✓ {len(rr)} реплик, {t:.1f} с, {len(words)} слов → {p / 'golos'} (voice.mp3, words.json, repliki.json)")
-    if t > 125:
+    if t > 125 and not a.maks:
         print("  ⚠ Длиннее 125 с: у эталона ролики >120 с слабее. Сократи текст.")
 
 
