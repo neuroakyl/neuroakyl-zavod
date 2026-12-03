@@ -7,7 +7,7 @@
   python3 -I mult.py geroi ПАПКА --da КРЕДИТЫ              паспортные кадры героев (без паспорта кадры с героем не пойдут)
   python3 -I mult.py kadry ПАПКА --da КРЕДИТЫ              кадры всех планов + лист kadry/_list.jpg на проверку
   python3 -I mult.py klipy ПАПКА --da КРЕДИТЫ              оживление планов (klip: true) + лист klipy/_proverka.jpg
-                                                           план с "govorit": "<герой>" — говорящий: MAGI-2 + кусок голоса (синхрон губ)
+                                                           план с "govorit": "<герой>" — говорящий: Wan 2.7, кадр + кусок готового голоса (губы под аудио)
   python3 -I mult.py sobrat ПАПКА --dvizhok ДВИЖОК_РОЛИКА    клипы + куски лица + голос + музыка → montazh.json (композиция Klipy)
   --zanovo 03,07   переделать эти планы (или героев: --zanovo voin) · --fake   бесплатная прогонка на заглушках
 
@@ -57,7 +57,9 @@ DVIZH = {
     "G": "Keep the exact 2D hand-drawn cartoon look of the image, ink outlines, flat colors, same caricature faces and costumes, no 3D, "
          "no photorealism, no morphing faces, no new characters, no subtitles. Lively cartoon acting, cinematic camera.",
 }
-# Говорящий план (стиль G и любой другой): MAGI-2 получает кадр и кусок голоса этого плана. НЕ проверено 03.12 — первый ролик начать с 2 проб.
+# Говорящий план (любой стиль): Wan 2.7 получает ТОЧНЫЙ кадр (start-image) и кусок готового голоса ElevenLabs (audio) и двигает губы под него.
+# Свой звук модель не делает — в ролик идёт наш голос. MAGI-2 сюда не годится: с аудио он не берёт start-image (только референсы) и генерирует
+# свой звук; Intone — 49 кр. за 4 с. Проверка 03.12.2026 — модули/разоблачение.md, «Проба липсинка».
 GOVORIT = ("Animate this exact image. {kto} speaks the line from the audio with clear lip sync that matches the audio exactly, expressive "
            "cartoon facial acting (eyebrows, eyes, small head and hand gestures). Only {kto} moves the mouth; everyone else keeps the mouth "
            "closed and only reacts with the face. ")
@@ -72,8 +74,8 @@ KLIP = {
     "glavnyy": ("kling4_0", {"mode": "image-to-video", "resolution": "1080p", "duration": "5"}, 18.75),
     "deshevyy": ("kling3_0", {"mode": "std", "sound": "off", "duration": "5"}, 6.25),
 }
-# Говорящий: цена за СЕКУНДУ (MAGI-2 1080p — 2,5 кр./с, минимум 4 с, generate cost 03.12.2026). Длина = длина куска голоса плана.
-GOVOR = ("magi_2", {"resolution": "1080p"}, 2.5, 4)
+# Говорящий: цена за СЕКУНДУ (Wan 2.7 1080p — 2,5 кр./с, 720p — 1,5; длина 2–15 с; generate cost 03.12.2026). Длина = длина куска голоса плана.
+GOVOR = ("wan2_7", {"resolution": "1080p"}, 2.5, 2)
 # Религиозный запрет, настройкой не снимается (тот же, что в kreativ.py — менять в обоих)
 CLEAN = re.compile(r"[^a-z0-9а-яёңөүәіұқғһ-]")  # как в kreativ.py
 ZAPRET = r"пророк|мухамм[аеу]д|мухаммад|магомет|ﷺ|пайгамбар|prophet|muhamm[ae]d|mohamm[ae]d|allah|аллах|кудай"
@@ -478,7 +480,7 @@ def c_klipy(a):
             check_zapret(pl, pr)
             audio, sek = kusok_golosa(p, pl, pl["plany"].index(k))
             params = dict(GOVOR[1], aspect_ratio=FORMAT[pl.get("format", "vertical")], duration=str(sek))
-            media = [("image", ks["id"]), ("audio", str(audio))]
+            media = [("start-image", ks["id"]), ("audio", str(audio))]
             if zapustit(p, s, f"klip:{k['n']}", GOVOR[0], params, pr, media, p / "klipy" / f"{k['n']}.mp4", kassa) is None:
                 break
             gotovye.append(k["n"])
@@ -535,7 +537,7 @@ def raskladka(p, pl):
 
 
 def kusok_golosa(p, pl, i):
-    """Кусок голоса плана i (от его начала до начала следующего) → klipy/_aNN.mp3. Возвращает (файл, длина клипа MAGI в секундах)."""
+    """Кусок голоса плана i (от его начала до начала следующего) → klipy/_aNN.mp3. Возвращает (файл, длина говорящего клипа в секундах)."""
     golos, words, starts, end = raskladka(p, pl)
     if not golos or not words:
         sys.exit("✗ Говорящий план без голоса: сначала golos/voice.mp3 и golos/words.json (dialog.py или golos.py)")
