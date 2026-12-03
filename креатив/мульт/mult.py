@@ -2,11 +2,12 @@
 
   python3 -I mult.py proverka                              CLI стоит, вход выполнен, сколько кредитов
   python3 -I mult.py stili                                 показать стиль-блоки (их текст живёт только здесь)
-  python3 -I mult.py new ПАПКА [--format vertical|horizontal] [--stil A|B|V]     папка проекта и пустой plan.json
+  python3 -I mult.py new ПАПКА [--format vertical|horizontal] [--stil A|B|V|G]   папка проекта и пустой plan.json
   python3 -I mult.py smeta ПАПКА                           что запустится и сколько стоит. Ничего не тратит
   python3 -I mult.py geroi ПАПКА --da КРЕДИТЫ              паспортные кадры героев (без паспорта кадры с героем не пойдут)
   python3 -I mult.py kadry ПАПКА --da КРЕДИТЫ              кадры всех планов + лист kadry/_list.jpg на проверку
   python3 -I mult.py klipy ПАПКА --da КРЕДИТЫ              оживление планов (klip: true) + лист klipy/_proverka.jpg
+                                                           план с "govorit": "<герой>" — говорящий: MAGI-2 + кусок голоса (синхрон губ)
   python3 -I mult.py sobrat ПАПКА --dvizhok ДВИЖОК_РОЛИКА    клипы + куски лица + голос + музыка → montazh.json (композиция Klipy)
   --zanovo 03,07   переделать эти планы (или героев: --zanovo voin) · --fake   бесплатная прогонка на заглушках
 
@@ -37,6 +38,13 @@ STIL = {
     # Современный 2D-мульт для бытовых историй. Собран по кадрам эталона, НЕ тестировали — первый ролик начать с 2 проб.
     "V": "Modern 2D animated feature film still, painterly lighting, large expressive eyes with highlights, thick eyebrows, rosy nose and cheeks, "
          "soft cel shading, detailed cozy real-world interior, cinematic depth of field. Not 3D, not photorealistic, no text, no watermark.",
+    # «Разоблачение» (по эталону @baronques, модули/разоблачение.md): гротеск-ведущие + живописная 2D-история 90-х. Собран 03.12 по 20 роликам, НЕ тестировали.
+    # Надписи в мире кадра (плакат, упаковка, вывеска) можно — пиши их в kadr дословно; субтитров и водяных знаков нет.
+    "G": "Traditional 2D hand-drawn animated feature film still, late-1980s Eastern European adventure cartoon caricature meets 1990s Western "
+         "hand-drawn feature animation: grotesque expressive caricature faces with exaggerated noses, long chins and elongated heads, clean dark "
+         "ink outlines, flat color fills with soft cel shadows; richly painted detailed backgrounds, volumetric light shafts through dust, warm "
+         "golden-hour light, soft gradients, rich warm palette, cinematic composition. Original characters only, nobody resembles a famous cartoon "
+         "character, princess or mascot. Not 3D, not photorealistic, no anime, no subtitles, no watermark, no logo.",
 }
 # Хвост промпта оживления: держит рисовку. Проверен на 16 клипах ролика про Аттилу (Kling 3.0 pro, Kling 4.0).
 DVIZH = {
@@ -46,7 +54,13 @@ DVIZH = {
          "no new characters, no text. Calm cinematic motion.",
     "V": "Keep the exact 2D animated film look of the image, soft cel shading, no 3D, no photorealism, no morphing faces, "
          "no new characters, no text. Calm cinematic motion.",
+    "G": "Keep the exact 2D hand-drawn cartoon look of the image, ink outlines, flat colors, same caricature faces and costumes, no 3D, "
+         "no photorealism, no morphing faces, no new characters, no subtitles. Lively cartoon acting, cinematic camera.",
 }
+# Говорящий план (стиль G и любой другой): MAGI-2 получает кадр и кусок голоса этого плана. НЕ проверено 03.12 — первый ролик начать с 2 проб.
+GOVORIT = ("Animate this exact image. {kto} speaks the line from the audio with clear lip sync that matches the audio exactly, expressive "
+           "cartoon facial acting (eyebrows, eyes, small head and hand gestures). Only {kto} moves the mouth; everyone else keeps the mouth "
+           "closed and only reacts with the face. ")
 REF = "Same {kto} as in the reference image, same face, same costume, same drawing style. "
 BEZ_LICA = ("Never show {imya}'s face: seen from behind, or face hidden in deep shadow, or cropped out of frame. ")
 ZAGOLOVOK = " Leave empty sky or calm empty space in the upper third of the frame for a title."
@@ -58,6 +72,8 @@ KLIP = {
     "glavnyy": ("kling4_0", {"mode": "image-to-video", "resolution": "1080p", "duration": "5"}, 18.75),
     "deshevyy": ("kling3_0", {"mode": "std", "sound": "off", "duration": "5"}, 6.25),
 }
+# Говорящий: цена за СЕКУНДУ (MAGI-2 1080p — 2,5 кр./с, минимум 4 с, generate cost 03.12.2026). Длина = длина куска голоса плана.
+GOVOR = ("magi_2", {"resolution": "1080p"}, 2.5, 4)
 # Религиозный запрет, настройкой не снимается (тот же, что в kreativ.py — менять в обоих)
 CLEAN = re.compile(r"[^a-z0-9а-яёңөүәіұқғһ-]")  # как в kreativ.py
 ZAPRET = r"пророк|мухамм[аеу]д|мухаммад|магомет|ﷺ|пайгамбар|prophet|muhamm[ae]d|mohamm[ae]d|allah|аллах|кудай"
@@ -159,9 +175,9 @@ def zapisat(p, s):
 
 
 def stil(pl):
-    s = (pl.get("stil") or "A").upper().replace("В", "V").replace("А", "A").replace("Б", "B")
+    s = (pl.get("stil") or "A").upper().replace("В", "V").replace("А", "A").replace("Б", "B").replace("Г", "G")
     if s not in STIL:
-        sys.exit(f"✗ stil «{pl.get('stil')}» — бывает A, B, V (mult.py stili)")
+        sys.exit(f"✗ stil «{pl.get('stil')}» — бывает A, B, V, G (mult.py stili)")
     return s
 
 
@@ -200,7 +216,15 @@ def prompt_klipa(pl, k):
     return k["dvizhenie"].strip() + " " + DVIZH[stil(pl)]
 
 
+def prompt_govorit(pl, k):
+    kto = k["govorit"]
+    kto = f"The character {kto}" if isinstance(kto, str) else "The speaking character"
+    return GOVORIT.format(kto=kto) + k.get("dvizhenie", "").strip() + " " + DVIZH[stil(pl)]
+
+
 def rezhim_klipa(pl, k):
+    if k.get("govorit"):
+        return "govorit"
     return "glavnyy" if k.get("glavnyy") else (k["klip"] if isinstance(k.get("klip"), str) else (pl.get("klip") or "obychnyy"))
 
 
@@ -366,11 +390,21 @@ def c_smeta(a):
     kl = [x for x in pl["plany"] if x.get("klip", True) and not x.get("fayl") and s.get(f"klip:{x['n']}", {}).get("status") != "gotovo"]
     kg = sum(1 for x in kl if x.get("glavnyy"))
     sk = KARTINKA[2] * (len(g) + len(k))
-    sv = sum(KLIP.get(rezhim_klipa(pl, x), KLIP["obychnyy"])[2] for x in kl)
+    _, words, starts, end = raskladka(p, pl)
+    sv, gv = 0.0, 0
+    for x in kl:
+        if x.get("govorit"):
+            i = pl["plany"].index(x)
+            dl = ((starts[i + 1] if i + 1 < len(starts) else end) - starts[i]) if words else float(x.get("dlina", 4))
+            sv += GOVOR[2] * max(GOVOR[3], int(-(-dl // 1)))
+            gv += 1
+        else:
+            sv += KLIP.get(rezhim_klipa(pl, x), KLIP["obychnyy"])[2]
     print(f"Стиль {stil(pl)}, формат {pl.get('format')} ({FORMAT[pl.get('format', 'vertical')]}), планов {len(pl['plany'])}")
     print(f"  герои: {len(g)} × {KARTINKA[2]} = {KARTINKA[2] * len(g):g} кр.")
     print(f"  кадры: {len(k)} × {KARTINKA[2]} = {KARTINKA[2] * len(k):g} кр.   (запас на переделки ~+30%)")
-    print(f"  клипы: {len(kl)} (из них главных {kg} × {KLIP['glavnyy'][2]}, обычный {KLIP['obychnyy'][2]}, дешёвый {KLIP['deshevyy'][2]}) = {sv:g} кр.   (запас ~+25%)")
+    print(f"  клипы: {len(kl)} (из них главных {kg} × {KLIP['glavnyy'][2]}, говорящих {gv} × {GOVOR[2]} кр./с, обычный {KLIP['obychnyy'][2]}, "
+          f"дешёвый {KLIP['deshevyy'][2]}) = {sv:g} кр.   (запас ~+25%)")
     print(f"  ИТОГО ≈ {sk + sv:g} кр., с запасом ≈ {round(sk * 1.3 + sv * 1.25)} кр.")
     print("Порядок «да»: герои + кадры → лист → «да» на вид → клипы. Цены сверены 03.12.2026, точную каждую задачу скрипт спросит у Higgsfield.")
 
@@ -438,9 +472,19 @@ def c_klipy(a):
         ks = s.get(f"kadr:{k['n']}", {})
         if ks.get("status") != "gotovo":
             sys.exit(f"✗ План {k['n']}: нет одобренного кадра. Сначала mult.py kadry")
+        rezhim = rezhim_klipa(pl, k)
+        if rezhim == "govorit":
+            pr = prompt_govorit(pl, k)
+            check_zapret(pl, pr)
+            audio, sek = kusok_golosa(p, pl, pl["plany"].index(k))
+            params = dict(GOVOR[1], aspect_ratio=FORMAT[pl.get("format", "vertical")], duration=str(sek))
+            media = [("image", ks["id"]), ("audio", str(audio))]
+            if zapustit(p, s, f"klip:{k['n']}", GOVOR[0], params, pr, media, p / "klipy" / f"{k['n']}.mp4", kassa) is None:
+                break
+            gotovye.append(k["n"])
+            continue
         pr = prompt_klipa(pl, k)
         check_zapret(pl, pr)
-        rezhim = rezhim_klipa(pl, k)
         if rezhim not in KLIP:
             sys.exit(f"✗ План {k['n']}: klip «{rezhim}» — бывает true/false или {', '.join(KLIP)}")
         vid = KLIP[rezhim]
@@ -469,22 +513,11 @@ def c_klipy(a):
     print(f"Потрачено по смете: {kassa.potracheno:g} кр.")
 
 
-def c_sobrat(a):
-    """Клипы, кадры (без клипа — с наездом), куски лица аватара, голос, музыку — в montazh.json движка ролика (композиция Klipy)."""
-    p, dv = pathlib.Path(a.papka), pathlib.Path(a.dvizhok or "")
-    pl = load(p)
-    if not (dv / "src" / "montazh.json").exists():
-        sys.exit(f"✗ {dv}: это не папка движка. Сделай ролик: ролик/rolik.py new \"тема\" --tip kreativ, движок — его папка движок/")
-    pub = dv / "public" / "klipy"
-    pub.mkdir(parents=True, exist_ok=True)
+def raskladka(p, pl):
+    """Голос, слова и начало каждого плана: по первому слову его фразы (s_slova, «слово#2» — второе такое), без голоса — по dlina."""
     golos = next((f for f in (p / "golos" / "voice.mp3", p / "golos" / "voice.wav") if f.exists()), None)
     wf = p / "golos" / "words.json"
     words = json.loads(wf.read_text(encoding="utf-8")) if wf.exists() else []
-    if golos:
-        shutil.copy(golos, dv / "public" / f"voice{golos.suffix}")
-    if words:
-        shutil.copy(wf, dv / "src" / "words.json")
-    # где начинается план: по первому слову его фразы (s_slova, «слово#2» — второе такое), без голоса — по dlina
     starts, t = [], 0.0
     for i, k in enumerate(pl["plany"]):
         if words and i and k.get("s_slova"):
@@ -498,6 +531,35 @@ def c_sobrat(a):
         starts.append(t)
         t += float(k.get("dlina", 4))
     end = words[-1]["end"] + 0.9 if words else t
+    return golos, words, starts, end
+
+
+def kusok_golosa(p, pl, i):
+    """Кусок голоса плана i (от его начала до начала следующего) → klipy/_aNN.mp3. Возвращает (файл, длина клипа MAGI в секундах)."""
+    golos, words, starts, end = raskladka(p, pl)
+    if not golos or not words:
+        sys.exit("✗ Говорящий план без голоса: сначала golos/voice.mp3 и golos/words.json (dialog.py или golos.py)")
+    a, b = starts[i], (starts[i + 1] if i + 1 < len(starts) else end)
+    out = p / "klipy" / f"_a{pl['plany'][i]['n']}.mp3"
+    out.parent.mkdir(exist_ok=True)
+    subprocess.run([Z.programma("ffmpeg"), "-y", "-v", "error", "-ss", f"{a:.3f}", "-t", f"{b - a:.3f}", "-i", str(golos), "-b:a", "192k", str(out)], check=True)
+    return out, max(GOVOR[3], int(-(-(b - a) // 1)))
+
+
+def c_sobrat(a):
+    """Клипы, кадры (без клипа — с наездом), куски лица аватара, голос, музыку — в montazh.json движка ролика (композиция Klipy)."""
+    p, dv = pathlib.Path(a.papka), pathlib.Path(a.dvizhok or "")
+    pl = load(p)
+    if not (dv / "src" / "montazh.json").exists():
+        sys.exit(f"✗ {dv}: это не папка движка. Сделай ролик: ролик/rolik.py new \"тема\" --tip kreativ, движок — его папка движок/")
+    pub = dv / "public" / "klipy"
+    pub.mkdir(parents=True, exist_ok=True)
+    golos, words, starts, end = raskladka(p, pl)
+    wf = p / "golos" / "words.json"
+    if golos:
+        shutil.copy(golos, dv / "public" / f"voice{golos.suffix}")
+    if words:
+        shutil.copy(wf, dv / "src" / "words.json")
     out = []
     for i, k in enumerate(pl["plany"]):
         nado = (starts[i + 1] if i + 1 < len(starts) else end) - starts[i]

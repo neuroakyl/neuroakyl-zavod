@@ -1,0 +1,112 @@
+"""Диалог двумя-тремя голосами ElevenLabs → один сплошной голос ролика + слова + кто когда говорит (формат «разоблачение», модули/разоблачение.md).
+
+  python3 -I dialog.py ПАПКА СЦЕНАРИЙ.txt --rol МЫРЗА=<voice_id> --rol САПАР=<voice_id> [--lang ky] [--pauza 0.08] [--fake]
+
+СЦЕНАРИЙ.txt — реплика на строку: «ИМЯ: текст». Пустые строки и строки с # пропускаются. Имя — как в --rol (регистр не важен).
+Каждая реплика озвучивается своим голосом через golos.py навыка montazh (v4, ky ×1.2 — его настройки), потом всё склеивается
+с паузой --pauza (паузы у эталона вырезаны: речь сплошная). Результат в ПАПКА/golos/:
+  voice.mp3     сплошной голос (громкость −16 LUFS)        words.json   слова [{text,start,end}] — для s_slova и субтитров
+  repliki.json  [{n, rol, tekst, start, end}] — кто говорит в каждом месте: по нему ставь "govorit" в plan.json
+--fake — без ElevenLabs: тон вместо голоса и равномерные слова (бесплатная прогонка раскладки и сборки).
+Ключ ElevenLabs — тот же, что у golos.py. Расход символов пишет golos.py. Проверено 03.12.2026 только в --fake.
+"""
+import argparse, json, pathlib, re, shutil, subprocess, sys, tempfile
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+import zavod_obshchee as Z  # noqa: E402
+
+
+def repliki(f, roli):
+    out = []
+    for line in pathlib.Path(f).read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        m = re.match(r"([^:]{1,30}):\s*(.+)", line)
+        if not m or m.group(1).strip().upper() not in roli:
+            sys.exit(f"✗ Строка без роли из --rol: «{line[:60]}». Формат «ИМЯ: текст», роли: {', '.join(roli)}")
+        out.append((m.group(1).strip().upper(), m.group(2).strip()))
+    if not out:
+        sys.exit("✗ В сценарии нет реплик")
+    return out
+
+
+def dlit(f):
+    r = subprocess.run([Z.programma("ffprobe"), "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(f)],
+                       capture_output=True, text=True)
+    return float(r.stdout.strip() or 0)
+
+
+def ozvuchit(tekst, voice, lang, tmp, fake):
+    """Одна реплика → (wav, слова от 0)."""
+    tmp.mkdir(parents=True, exist_ok=True)
+    if fake:
+        slova = tekst.split()
+        d = max(0.8, len(slova) / 2.3)
+        wav = tmp / "assets" / "voice.wav"
+        wav.parent.mkdir(exist_ok=True)
+        subprocess.run([Z.programma("ffmpeg"), "-y", "-v", "error", "-f", "lavfi", "-i", f"sine=frequency=220:duration={d:.2f}",
+                        "-ar", "48000", "-ac", "2", str(wav)], check=True)
+        step = d / len(slova)
+        return wav, [{"text": w, "start": round(i * step, 3), "end": round((i + 1) * step - 0.03, 3)} for i, w in enumerate(slova)]
+    (tmp / "t.txt").write_text(tekst, encoding="utf-8")
+    golos_py = Z.MONTAZH / "инструменты" / "golos.py"
+    if not golos_py.exists():
+        sys.exit(f"✗ Нет {golos_py}: поставь монтаж (install.py --chasti montazh)")
+    py = Z.venv_bin() / ("python.exe" if Z.WIN else "python")
+    r = subprocess.run([str(py if py.exists() else sys.executable), "-I", str(golos_py), str(tmp / "t.txt"), str(tmp), "--voice", voice,
+                        "--lang", lang], capture_output=True, text=True)
+    if r.returncode or not (tmp / "words.json").exists():
+        sys.exit(f"✗ golos.py: {(r.stderr or r.stdout).strip()[-400:]}")
+    return tmp / "assets" / "voice.wav", json.loads((tmp / "words.json").read_text(encoding="utf-8"))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("papka"); ap.add_argument("scenariy")
+    ap.add_argument("--rol", action="append", default=[], help="ИМЯ=voice_id (или adam/brian из golos.py)")
+    ap.add_argument("--lang", default="ky")
+    ap.add_argument("--pauza", type=float, default=0.08)
+    ap.add_argument("--fake", action="store_true")
+    a = ap.parse_args()
+    roli = {}
+    for r in a.rol:
+        k, _, v = r.partition("=")
+        if not k or not v:
+            sys.exit(f"✗ --rol «{r}»: нужно ИМЯ=voice_id")
+        roli[k.strip().upper()] = v.strip()
+    if not roli:
+        sys.exit("✗ Нужны роли: --rol МЫРЗА=<voice_id> --rol САПАР=<voice_id>")
+    rr = repliki(a.scenariy, roli)
+    p = pathlib.Path(a.papka)
+    (p / "golos").mkdir(parents=True, exist_ok=True)
+    ff = Z.programma("ffmpeg")
+    words, info, kuski, t = [], [], [], 0.0
+    with tempfile.TemporaryDirectory() as td:
+        td = pathlib.Path(td)
+        tishina = td / "pauza.wav"
+        subprocess.run([ff, "-y", "-v", "error", "-f", "lavfi", "-i", f"anullsrc=r=48000:cl=stereo", "-t", f"{a.pauza:.3f}", str(tishina)], check=True)
+        for n, (rol, tekst) in enumerate(rr, 1):
+            wav, ww = ozvuchit(tekst, roli[rol], a.lang, td / f"{n:03d}", a.fake)
+            d = dlit(wav)
+            words += [{**w, "start": round(w["start"] + t, 3), "end": round(w["end"] + t, 3)} for w in ww]
+            info.append({"n": n, "rol": rol, "tekst": tekst, "start": round(t, 3), "end": round(t + d, 3)})
+            kuski += [wav, tishina]
+            t += d + a.pauza
+            print(f"  {n:>3} {rol}: {d:.1f} с")
+        spisok = td / "list.txt"
+        spisok.write_text("".join(f"file '{k.as_posix()}'\n" for k in kuski[:-1]), encoding="utf-8")
+        sklejka = td / "all.wav"
+        subprocess.run([ff, "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(spisok), "-c", "copy", str(sklejka)], check=True)
+        subprocess.run([ff, "-y", "-v", "error", "-i", str(sklejka), "-af", "loudnorm=I=-16:TP=-1.5:LRA=7", "-ar", "44100", "-b:a", "192k",
+                        str(p / "golos" / "voice.mp3")], check=True)
+    (p / "golos" / "words.json").write_text(json.dumps(words, ensure_ascii=False, indent=1), encoding="utf-8")
+    (p / "golos" / "repliki.json").write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"✓ {len(rr)} реплик, {t:.1f} с, {len(words)} слов → {p / 'golos'} (voice.mp3, words.json, repliki.json)")
+    if t > 125:
+        print("  ⚠ Длиннее 125 с: у эталона ролики >120 с слабее. Сократи текст.")
+
+
+if __name__ == "__main__":
+    main()
