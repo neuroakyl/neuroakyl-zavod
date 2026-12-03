@@ -84,6 +84,9 @@ net = [v for k, v in nuzhno.items() if not Z.est_kluch(k)]
 ok(f"ключи заполнены: {', '.join(est)}") if est else warn("ни одного ключа пока нет — подключим по одному, когда понадобятся")
 if net:
     warn(f"не подключено: {', '.join(net)}. Аватар HeyGen — коннектор claude.ai, ключ не нужен")
+hf = shutil.which("higgsfield")
+ok("Higgsfield CLI (ИИ-мультфильм): вход и кредиты — креатив/мульт/mult.py proverka") if hf \
+    else warn("Higgsfield CLI не стоит — нужен только для ИИ-мультфильма (install.py --chasti mult)")
 bun = shutil.which("bun") or (Z.HOME / ".bun" / "bin" / ("bun.exe" if Z.WIN else "bun")).exists()
 ok("Bun (для Telegram-бота)") if bun else warn("Bun не стоит — нужен только для Telegram-бота (урок 7)")
 

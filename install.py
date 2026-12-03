@@ -1,7 +1,7 @@
 """Установка контент-завода — Mac и Windows, без прав администратора. Запускает Claude Code (см. УСТАНОВКА.md).
 
   py install.py                                   всё: монтаж, парсер, карусели
-  py install.py --chasti montazh,parser           только эти части: montazh, parser, karuseli, bot
+  py install.py --chasti montazh,parser           только эти части: montazh, parser, karuseli, bot, mult
   py install.py --light                           монтаж без полных библиотек анимаций (~90 МБ вместо ~0,5 ГБ)
   py install.py --light --bez-paka                слабый интернет: без пака звуков и карты, их докачает повторный запуск без флага
   (Mac: python3 вместо py; через пакет «Умный Claude»: sh "$HOME/.claude/umnyi/bin/py" install.py …)
@@ -104,6 +104,19 @@ for part in want:
             ok(f"{part}: скачан в {dst}") if r.returncode == 0 else err(f"{part}: не скачался ({src}): {r.stderr.strip()[:200]}")
     elif part == "karuseli":
         ok("карусели: нужен только Node (ставит монтаж), браузер для картинок скачается при первой карусели")
+    elif part == "mult":  # ИИ-мультфильм (модули/мульт.md): официальный CLI Higgsfield, вход — в браузере человеком
+        hf = shutil.which("higgsfield")
+        if not hf:
+            npm = shutil.which("npm")
+            if not npm:
+                err("мульт: нет Node/npm — сначала монтаж (install.py --chasti montazh), потом install.py --chasti mult")
+                continue
+            r = subprocess.run([npm, "i", "-g", "@higgsfield/cli"], capture_output=True, text=True, encoding="utf-8", errors="replace")
+            hf = shutil.which("higgsfield")
+            if r.returncode or not hf:
+                err(f"мульт: Higgsfield CLI не встал: {(r.stderr or r.stdout).strip()[-300:]}")
+                continue
+        ok(f"мульт: Higgsfield CLI стоит ({hf}). Вход: higgsfield auth login — человек входит в браузере; проверка: креатив/мульт/mult.py proverka")
     elif part == "bot":
         ok("бот: ставится по модули/бот.md (нужен Bun и токен от @BotFather) — это урок 7")
     else:

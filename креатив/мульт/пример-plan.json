@@ -1,0 +1,151 @@
+{
+ "nazvanie": "пример: Аттила — исторический ИИ-мультфильм на кыргызском, 60 с (NeuroAkyl, 03.12.2026). Промпты — те, на которых ролик сделан",
+ "format": "vertical",
+ "stil": "A",
+ "stil_dop": "",
+ "zaprety": [],
+ "geroi": {
+  "attila": {
+   "opisanie": "Attila, khagan of the Huns, about 45, short and broad-chested, large head, small deep-set fierce narrow dark eyes, flat broad nose, swarthy weathered face, thin black beard and moustache sprinkled with grey, long black hair tied back, plain round fur cap of dark brown wolf fur, simple dark charcoal wool robe with no gold and no jewels, wide wolf-fur collar, plain leather belt, plain iron sword in a worn leather scabbard, leather boots",
+   "lico": true
+  }
+ },
+ "plany": [
+  {
+   "n": "01",
+   "tekst": "Европа аны «Кудайдын камчысы» деп атаган.",
+   "zagolovok": true,
+   "glavnyy": true,
+   "geroi": [
+    "attila"
+   ],
+   "kadr": "Low angle waist-up portrait filling the lower two thirds of the frame, he looks straight into the camera with a heavy calm stare, wind blowing his long hair and the fur collar, a huge blood-red setting sun right behind his head like a halo, dramatic crimson and violet clouds in the upper part of the sky, horsetail war banners and a line of riders on the horizon, strong red rim light on his cheekbones, half of the face in hard black shadow.",
+   "dvizhenie": "The man's long black hair and wolf-fur collar move in strong steppe wind, he slowly narrows his eyes and looks straight into the camera, dust drifts in the red sunset light. Camera slowly moves closer to his face."
+  },
+  {
+   "n": "02",
+   "s_slova": "Кудайдын",
+   "geroi": [],
+   "kadr": "Low angle wide shot from a narrow medieval European street: terrified townspeople and monks in brown robes look up and point at the sky above a Gothic cathedral, where enormous dark storm clouds form the silhouette of a giant galloping horseman raising a whip, lightning inside the clouds, last orange sunlight on the cathedral spire.",
+   "dvizhenie": "The giant storm cloud shaped like a horseman rolls forward over the cathedral, lightning flickers inside it, townspeople look up in fear and step back slightly, wind moves their clothes. Slow camera tilt up toward the cloud."
+  },
+  {
+   "n": "03",
+   "s_slova": "Рим",
+   "tekst": "Рим империясы анын атын укканда эле титиреген.",
+   "geroi": [],
+   "kadr": "Medium close-up inside a cold marble Roman palace hall at night: a pale aging Roman emperor in purple toga and golden laurel wreath sits on a throne, eyes wide with fear, his hand trembling so the wine spills from a golden goblet, a kneeling messenger in dusty armor in the foreground out of focus, candle flames bending, long blue shadows of columns.",
+   "dvizhenie": "The emperor's hand trembles, wine ripples and splashes slightly in the golden goblet, candle flames flicker, he glances aside nervously. Very slow push-in."
+  },
+  {
+   "n": "04",
+   "s_slova": "Константинополь",
+   "geroi": [],
+   "kadr": "Medium wide shot on the open steppe at sunset: in the foreground Byzantine envoys in rich silk robes kneel and open heavy wooden chests overflowing with gold coins on the grass; behind them three stern Hun warriors in fur and leather stand with spears and arms crossed, calm and unimpressed, a large plain felt tent with a horsetail banner; far on the horizon the thin silhouette of Constantinople walls and domes.",
+   "dvizhenie": "Envoys slowly lift the lids of the chests, gold coins glint and sparkle, banners and capes ripple in the wind, Hun warriors stand still. Slow camera push-in."
+  },
+  {
+   "n": "05",
+   "s_slova": "Аттила",
+   "glavnyy": true,
+   "perehod": "flash",
+   "geroi": [
+    "attila"
+   ],
+   "kadr": "Epic wide shot from below a hill at dawn: he sits on a strong dark bay horse at the top of the ridge, behind and beside him an endless line of thousands of Hun horsemen with bows and horsetail banners stretching to the horizon, dust glowing gold in the first light, vast steppe below.",
+   "dvizhenie": "He sits still on his horse on the ridge, cloak and fur moving in the wind, dust rises from the endless army below, banners wave, horses toss their heads. Slow cinematic push-in toward him."
+  },
+  {
+   "n": "06",
+   "s_slova": "Тарыхчылар",
+   "geroi": [],
+   "kadr": "Epic establishing landscape, no people in focus: the snowy peaks of the Tian Shan mountains at dawn, a wide green valley with a winding silver river, a few white felt yurts with thin smoke, herds of horses grazing, a golden eagle soaring in the foreground with wings spread, pink-gold first light on the peaks.",
+   "dvizhenie": "A golden eagle glides in a wide circle over the valley, smoke rises gently from the yurts, river water shimmers, grass sways in the wind. Slow camera pan."
+  },
+  {
+   "n": "07",
+   "s_slova": "Ордосунда",
+   "geroi": [],
+   "kadr": "Medium wide shot inside a huge wooden feasting hall of a steppe khagan, warm firelight: foreign guests, Roman and Gothic nobles in rich robes, sit at low tables eating from shining silver plates and drinking from silver cups, servants carry roast meat, carpets and fur on the floor, smoke rising to the roof beams; at the far end in shadow a simple raised wooden seat.",
+   "dvizhenie": "Firelight flickers across the feast hall, guests raise silver cups and drink, laugh softly, smoke curls in the air. Slow lateral camera move."
+  },
+  {
+   "n": "08",
+   "s_slova": "жыгач",
+   "geroi": [
+    "attila"
+   ],
+   "kadr": "Medium close-up at the feast by warm firelight: he sits on a simple wooden seat and eats plain boiled meat from a rough wooden bowl with his hands, calm and modest, while in the blurred foreground shining silver plates and cups of the guests glitter.",
+   "dvizhenie": "The man slowly eats from the wooden bowl, chewing calmly, firelight flickers on his face, then he lifts his eyes to look ahead. Camera slowly moves closer to his face."
+  },
+  {
+   "n": "09",
+   "s_slova": "Кийими",
+   "geroi": [
+    "attila"
+   ],
+   "kadr": "Extreme close-up detail: his strong scarred hand grips the hilt of his sword, a plain iron hilt with a worn leather-wrapped grip, no gold and no jewels at all, next to it the plain leather belt and the hem of the simple dark wool robe; golden rim light along the iron.",
+   "dvizhenie": "His fingers slowly tighten around the plain iron sword hilt, a glint of light runs along the blade, the fur collar moves slightly in the wind. Very slow push-in."
+  },
+  {
+   "n": "10",
+   "s_slova": "байлыгы",
+   "geroi": [
+    "attila"
+   ],
+   "kadr": "Medium shot at golden hour: he stands beside his saddled dark bay war horse, resting his forehead gently against the horse's neck, his hand on its mane, the horse's breath steaming in the cold air, simple leather saddle, wind in the mane, warm and tender moment.",
+   "dvizhenie": "He rests his forehead against the horse's neck and closes his eyes, the horse breathes, warm breath vapor in the cold air, the mane moves in the wind. Gentle slow push-in."
+  },
+  {
+   "n": "11",
+   "s_slova": "эли",
+   "geroi": [
+    "attila"
+   ],
+   "kadr": "Shot from behind and slightly low: he stands on a hill seen from his back, and below him stretches his whole people: a great camp of felt tents and wagons, smoke of cooking fires, families, old men, women and children waving, young riders, herds of horses, all looking up toward him, evening golden light.",
+   "dvizhenie": "Seen from behind, his cloak moves in the wind, far below the people wave and raise their hands, smoke rises from the yurts, banners flutter. Slow camera push forward over his shoulder."
+  },
+  {
+   "n": "12",
+   "s_slova": "Төрт",
+   "perehod": "fade",
+   "geroi": [],
+   "kadr": "Close shot inside a dark felt tent at night: a small ancient clay oil lamp (open bowl with a wick, no glass, no metal) on a low rough wooden table, its tiny flame just going out, a thin curl of smoke rising, beside it a plain round dark wolf-fur cap and a plain iron sword lying untouched, deep blue darkness all around, a sliver of moonlight from the tent opening.",
+   "dvizhenie": "The small flame of the clay oil lamp flickers and then goes out, a thin trail of smoke rises and curls in the dark, the faint glow fades on the fur cap and the sword. Static camera."
+  },
+  {
+   "n": "13",
+   "s_slova": "Уламыш",
+   "geroi": [],
+   "kadr": "Dramatic top-down shot by torchlight at night: three nested coffins one inside another, the innermost of shining gold, the middle of silver, the outer of dark iron, lying in a freshly dug pit; hands of warriors holding burning torches at the edges of the frame, sparks flying.",
+   "dvizhenie": "Torchlight flickers across the three nested coffins, sparks drift upward, the gold, silver and iron surfaces catch shifting light. Slow push-in."
+  },
+  {
+   "n": "14",
+   "s_slova": "түн",
+   "glavnyy": true,
+   "geroi": [],
+   "kadr": "Wide shot at night under a huge full moon: a silent procession of horsemen carrying torches moves along a riverbank across the dark steppe, their silhouettes and the torches reflected in the black water, mist over the grass, far mountains under a starry violet-blue sky.",
+   "dvizhenie": "The night procession slowly moves forward along the river, riders carrying torches, flames flicker and reflect in the dark water, sparks float up into the night. Slow lateral tracking camera."
+  },
+  {
+   "n": "15",
+   "s_slova": "Он",
+   "geroi": [],
+   "kadr": "Wide empty steppe at night, no people: tall feather grass bending in the wind, an ancient stone balbal statue with a carved face standing alone on a low hill, the Milky Way blazing across a deep violet-blue sky, a faint glow on the horizon, mystery and silence.",
+   "dvizhenie": "Grass sways in the night wind around the stone balbal, stars twinkle, the Milky Way slowly drifts, a faint shooting star crosses the sky. Very slow upward tilt."
+  },
+  {
+   "n": "16",
+   "s_slova": "рухун",
+   "glavnyy": true,
+   "perehod": "flash",
+   "geroi": [],
+   "kadr": "Epic wide shot at sunrise: a young Kyrgyz horseman in a white felt kalpak with black brim and black ornament and a crimson chapan rides a horse to the edge of a mountain ridge above a wide valley of the Tian Shan; above him in the glowing clouds the enormous translucent ghostly face and shoulders of the same man as in the reference image look down at the young rider with quiet pride, sun rays breaking through the clouds.",
+   "dvizhenie": "The young rider sits on his horse looking up, wind moves his clothes and the horse's mane, the ghostly figure of the ancestor in the clouds slowly gazes down, sun rays break through the clouds. Slow camera tilt up toward the clouds.",
+   "ref": [
+    "attila"
+   ]
+  }
+ ]
+}
