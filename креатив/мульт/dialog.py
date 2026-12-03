@@ -2,6 +2,9 @@
 
   python3 -I dialog.py ПАПКА СЦЕНАРИЙ.txt --rol МЫРЗА=<voice_id> --rol САПАР=<voice_id> [--lang ky] [--speed 1.1] [--pauza 0.08] [--fake]
   [--skript МЫРЗА=путь/к/своему/golos.py]   роль озвучивает СВОЙ скрипт голоса (клон автора с зашитыми настройками)
+  [--model МЫРЗА=eleven_v3]                  модель роли (по умолчанию eleven_v4). Голосам из Voice Design на ky — eleven_v3:
+                                             на v4 они съезжают в казахский акцент (проверено распознаванием 03.12.2026)
+  [--stability 0.4]                          живость голосов-персонажей (ниже — эмоциональнее; теги [chuckles] [excited] работают)
 
 СЦЕНАРИЙ.txt — реплика на строку: «ИМЯ: текст». Пустые строки и строки с # пропускаются. Имя — как в --rol (регистр не важен).
 Каждая реплика озвучивается своим голосом через golos.py навыка montazh (v4; скорость --speed, без неё — его ky ×1.2), потом всё
@@ -42,7 +45,7 @@ def dlit(f):
     return float(r.stdout.strip() or 0)
 
 
-def ozvuchit(tekst, voice, lang, tmp, fake, skript=None, speed=None):
+def ozvuchit(tekst, voice, lang, tmp, fake, skript=None, speed=None, model=None, stability=None):
     """Одна реплика → (wav, слова от 0)."""
     tmp.mkdir(parents=True, exist_ok=True)
     if fake:
@@ -61,7 +64,8 @@ def ozvuchit(tekst, voice, lang, tmp, fake, skript=None, speed=None):
     py = Z.venv_bin() / ("python.exe" if Z.WIN else "python")
     cmd = [str(py if py.exists() else sys.executable), "-I", str(golos_py), str(tmp / "t.txt"), str(tmp), "--voice", voice]
     if not skript:  # свой скрипт клона сам знает язык и скорость — ничего ему не навязываем
-        cmd += ["--lang", lang] + (["--speed", str(speed)] if speed else [])
+        cmd += ["--lang", lang] + (["--speed", str(speed)] if speed else []) + (["--model", model] if model else []) + \
+               (["--stability", str(stability)] if stability is not None else [])
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode or not (tmp / "words.json").exists():
         sys.exit(f"✗ golos.py: {(r.stderr or r.stdout).strip()[-400:]}")
@@ -75,6 +79,8 @@ def main():
     ap.add_argument("--lang", default="ky")
     ap.add_argument("--speed", type=float, default=None, help="скорость голосов монтажа (ky по умолчанию 1.2); ставь как у клона")
     ap.add_argument("--skript", action="append", default=[], help="ИМЯ=путь к своему golos.py (клон автора)")
+    ap.add_argument("--model", action="append", default=[], help="ИМЯ=модель ElevenLabs для роли (eleven_v3 / eleven_v4)")
+    ap.add_argument("--stability", type=float, default=None)
     ap.add_argument("--pauza", type=float, default=0.08)
     ap.add_argument("--fake", action="store_true")
     a = ap.parse_args()
@@ -92,6 +98,12 @@ def main():
         if k.strip().upper() not in roli or not v:
             sys.exit(f"✗ --skript «{r}»: нужно ИМЯ=путь, ИМЯ из --rol")
         skripty[k.strip().upper()] = v.strip()
+    modeli = {}
+    for r in a.model:
+        k, _, v = r.partition("=")
+        if k.strip().upper() not in roli or not v:
+            sys.exit(f"✗ --model «{r}»: нужно ИМЯ=модель, ИМЯ из --rol")
+        modeli[k.strip().upper()] = v.strip()
     rr = repliki(a.scenariy, roli)
     p = pathlib.Path(a.papka)
     (p / "golos").mkdir(parents=True, exist_ok=True)
@@ -102,7 +114,7 @@ def main():
         tishina = td / "pauza.wav"
         subprocess.run([ff, "-y", "-v", "error", "-f", "lavfi", "-i", f"anullsrc=r=48000:cl=stereo", "-t", f"{a.pauza:.3f}", str(tishina)], check=True)
         for n, (rol, tekst) in enumerate(rr, 1):
-            wav, ww = ozvuchit(tekst, roli[rol], a.lang, td / f"{n:03d}", a.fake, skripty.get(rol), a.speed)
+            wav, ww = ozvuchit(tekst, roli[rol], a.lang, td / f"{n:03d}", a.fake, skripty.get(rol), a.speed, modeli.get(rol), a.stability)
             d = dlit(wav)
             words += [{**w, "start": round(w["start"] + t, 3), "end": round(w["end"] + t, 3)} for w in ww]
             info.append({"n": n, "rol": rol, "tekst": tekst, "start": round(t, 3), "end": round(t + d, 3)})
