@@ -78,8 +78,9 @@ KLIP = {
     # Seedance 2.0 — цена за СЕКУНДУ, длина = длина плана (4–15 с). Звук модели выключен: в ролик идёт наш голос и наши SFX.
     "seedance": ("seedance_2_0", {"mode": "std", "resolution": "720p", "generate_audio": "false", "genre": "comedy"}, 4.5),
     "seedance_fast": ("seedance_2_0", {"mode": "fast", "resolution": "720p", "generate_audio": "false", "genre": "comedy"}, 2.5),
+    "wan": ("wan2_7", {"resolution": "1080p"}, 2.5),
 }
-POSEK = {"seedance": (4, 15), "seedance_fast": (4, 15)}  # режимы с ценой за секунду: (мин, макс) длины
+POSEK = {"seedance": (4, 15), "seedance_fast": (4, 15), "wan": (2, 15)}  # режимы с ценой за секунду: (мин, макс) длины; wan — Wan 2.7 1080p без звука, точно держит кадр
 # Говорящий: цена за СЕКУНДУ, длина = длина куска голоса плана (generate cost 03.12.2026). Выбор — "govor" в plan.json (по умолчанию wan).
 # (модель, параметры, кр./с, мин. длина, флаг аудио). wan: Wan 2.7 1080p, держит кадр точно, 2–15 с. seedance: Seedance 2.0 720p, игра телом
 # и камера живее (выбор автора 03.12.2026 после пробы «Wan слева / Seedance справа»), 4–15 с, аудио-референс 2–15 с, первые ~0,5 с уходит от кадра.
@@ -320,9 +321,12 @@ def zapustit(p, s, klyuch, model, params, prompt, media, out, kassa):
         except subprocess.TimeoutExpired:
             continue
         except RuntimeError as e:
-            if "no response" not in str(e) and "timeout" not in str(e).lower():
+            if "ended with status" in str(e):  # задача упала у Higgsfield — брак этого плана, остальные идут дальше
+                job = {"status": str(e).split("status")[-1].strip(' "')}
+                break
+            if popytka == 9:
                 raise
-            print(f"  {klyuch}: сеть оборвалась на ожидании, жду снова ({popytka + 1}/10)")
+            print(f"  {klyuch}: ожидание сорвалось ({str(e)[:80]}…), жду снова ({popytka + 1}/10)")
             time.sleep(15)
     st = (job or {}).get("status", "")
     url = url_iz(job or {})
@@ -330,7 +334,7 @@ def zapustit(p, s, klyuch, model, params, prompt, media, out, kassa):
         s[klyuch]["status"] = "brak"
         zapisat(p, s)
         print(f"  ✗ {klyuch}: статус «{st}», файла нет. Перезапусти с --zanovo (упавшие задачи Higgsfield обычно не списывает — сверь баланс).")
-        return None
+        return False  # брак: очередь идёт дальше (None — только когда кончился бюджет)
     urllib.request.urlretrieve(url, out)
     s[klyuch].update(status="gotovo", fayl=out.name, url=url)
     zapisat(p, s)
@@ -586,10 +590,12 @@ def kusok_golosa(p, pl, i):
     if b - a > 15:
         sys.exit(f"✗ План {pl['plany'][i]['n']}: кусок голоса {b - a:.1f} с, модель берёт до 15 с. Раздели план на два")
     # аудио-референс Seedance — от 2 с: короткий кусок добиваем тишиной (губы закроются, лишнее на сборке обрежется)
-    pad = ["-af", "apad=whole_dur=2.05"] if G[0] == "seedance_2_0" and b - a < 2.05 else []
+    # кусок добиваем тишиной до длины клипа: Wan падает, когда аудио короче запрошенной длины (03.12, план 1,7 с при 2 с — failed)
+    sek = min(15, max(G[3], int(-(-(b - a) // 1))))
+    pad = ["-af", f"apad=whole_dur={sek}"]
     subprocess.run([Z.programma("ffmpeg"), "-y", "-v", "error", "-ss", f"{a:.3f}", "-t", f"{b - a:.3f}", "-i", str(golos)] + pad +
                    ["-b:a", "192k", str(out)], check=True)
-    return out, min(15, max(G[3], int(-(-(b - a) // 1))))
+    return out, sek
 
 
 def dlina_posek(rezhim, dl):
