@@ -2,7 +2,7 @@
 
   python3 -I mult.py proverka                              CLI стоит, вход выполнен, сколько кредитов
   python3 -I mult.py stili                                 показать стиль-блоки (их текст живёт только здесь)
-  python3 -I mult.py new ПАПКА [--format vertical|horizontal] [--stil A|B|V|G]   папка проекта и пустой plan.json
+  python3 -I mult.py new ПАПКА [--format vertical|horizontal] [--stil A|B|V|G|R]   папка проекта и пустой plan.json
   python3 -I mult.py smeta ПАПКА                           что запустится и сколько стоит. Ничего не тратит
   python3 -I mult.py geroi ПАПКА --da КРЕДИТЫ              паспортные кадры героев (без паспорта кадры с героем не пойдут)
   python3 -I mult.py kadry ПАПКА --da КРЕДИТЫ              кадры всех планов + лист kadry/_list.jpg на проверку
@@ -45,6 +45,11 @@ STIL = {
          "ink outlines, flat color fills with soft cel shadows; richly painted detailed backgrounds, volumetric light shafts through dust, warm "
          "golden-hour light, soft gradients, rich warm palette, cinematic composition. Original characters only, nobody resembles a famous cartoon "
          "character, princess or mascot. Not 3D, not photorealistic, no anime, no subtitles, no watermark, no logo.",
+    # «Щелчок» (модули/щелчок.md): фотореальное кино с диалогом, квартирный быт, 16:9. Собран 04.12 по разбору 23 роликов эталона, НЕ тестировали —
+    # первый ролик начать с пробы одного говорящего плана. Лица держат паспорта героев (geroi), а не описание лица.
+    "R": "Photorealistic cinematic film still, shot on 35mm, natural skin texture with pores, soft motivated practical light (warm lamp, "
+         "blue window dusk, street light), low saturation, gentle film grain, shallow depth of field, real lived-in everyday place with "
+         "concrete details. Not glossy, no HDR look, no plastic skin, not a cartoon, not 3D render, no on-screen text, no subtitles, no watermark.",
 }
 # Хвост промпта оживления: держит рисовку. Проверен на 16 клипах ролика про Аттилу (Kling 3.0 pro, Kling 4.0).
 DVIZH = {
@@ -56,6 +61,8 @@ DVIZH = {
          "no new characters, no text. Calm cinematic motion.",
     "G": "Keep the exact 2D hand-drawn cartoon look of the image, ink outlines, flat colors, same caricature faces and costumes, no 3D, "
          "no photorealism, no morphing faces, no new characters, no subtitles. Lively cartoon acting, cinematic camera.",
+    "R": "Keep the exact photorealistic look, faces and clothes of the image, natural subtle acting, calm camera (slow push-in or static), "
+         "no shaky cam, no morphing faces, no extra people, no text, no subtitles.",
 }
 # Говорящий план (любой стиль): Wan 2.7 получает ТОЧНЫЙ кадр (start-image) и кусок готового голоса ElevenLabs (audio) и двигает губы под него.
 # Свой звук модель не делает — в ролик идёт наш голос. MAGI-2 сюда не годится: с аудио он не берёт start-image (только референсы) и генерирует
@@ -65,6 +72,10 @@ DVIZH = {
 GOVORIT = ("Animate this exact image. {kto} speaks the line from the audio with precise lip sync, every syllable matches the audio. "
            "Full-body cartoon acting, not just the mouth: big expressive gestures, posture and emotion change during the line, eyebrows and "
            "eyes act. Only {kto} moves the mouth; everyone else keeps the mouth closed and reacts with face and body. ")
+# «Щелчок» (stil R): игра живого актёра, а не мультяшная.
+GOVORIT_R = ("Animate this exact image. {kto} speaks the line from the audio with precise lip sync, every syllable matches the audio. "
+             "Natural film acting: small real gestures, breathing, eyes and brows carry the emotion. Only {kto} moves the mouth; "
+             "everyone else keeps the mouth closed and reacts quietly. ")
 REF = "Same {kto} as in the reference image, same face, same costume, same drawing style. "
 BEZ_LICA = ("Never show {imya}'s face: seen from behind, or face hidden in deep shadow, or cropped out of frame. ")
 ZAGOLOVOK = " Leave empty sky or calm empty space in the upper third of the frame for a title."
@@ -197,9 +208,9 @@ def zapisat(p, s):
 
 
 def stil(pl):
-    s = (pl.get("stil") or "A").upper().replace("В", "V").replace("А", "A").replace("Б", "B").replace("Г", "G")
+    s = (pl.get("stil") or "A").upper().replace("В", "V").replace("А", "A").replace("Б", "B").replace("Г", "G").replace("Р", "R")
     if s not in STIL:
-        sys.exit(f"✗ stil «{pl.get('stil')}» — бывает A, B, V, G (mult.py stili)")
+        sys.exit(f"✗ stil «{pl.get('stil')}» — бывает A (Аниме), B, V, G (Разоблачение), R (Щелчок) — mult.py stili")
     return s
 
 
@@ -241,7 +252,7 @@ def prompt_klipa(pl, k):
 def prompt_govorit(pl, k):
     kto = k["govorit"]
     kto = f"The character {kto}" if isinstance(kto, str) else "The speaking character"
-    return GOVORIT.format(kto=kto) + k.get("dvizhenie", "").strip() + " " + DVIZH[stil(pl)]
+    return (GOVORIT_R if stil(pl) == "R" else GOVORIT).format(kto=kto) + k.get("dvizhenie", "").strip() + " " + DVIZH[stil(pl)]
 
 
 def rezhim_klipa(pl, k):
