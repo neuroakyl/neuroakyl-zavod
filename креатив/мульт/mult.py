@@ -10,6 +10,7 @@
   python3 -I mult.py kadry ПАПКА --da КРЕДИТЫ              кадры всех планов + лист kadry/_list.jpg на проверку
   python3 -I mult.py klipy ПАПКА --da КРЕДИТЫ              оживление планов (klip: true) + лист klipy/_proverka.jpg
                                                            план с "govorit": "<герой>" — говорящий: Wan 2.7, кадр + кусок готового голоса (губы под аудио)
+  python3 -I mult.py zamer ПАПКА                           проверка клипов на кашу (живость, смены картинки) — до sobrat
   python3 -I mult.py sobrat ПАПКА --dvizhok ДВИЖОК_РОЛИКА    клипы + куски лица + голос + музыка → montazh.json (композиция Klipy)
   --zanovo 03,07   переделать эти планы (или героев: --zanovo voin) · --fake   бесплатная прогонка на заглушках
 
@@ -490,7 +491,7 @@ def kadry_klipa(f, out):
 # средних 59 %, 7 средних подряд — Бобби: «мало анимации, фото вместо видео, всё средним планом». Поэтому проверка в коде, а не в тексте:
 # kadry и klipy не запустятся, пока лист не прошёл (обход — --prinyat "причина", причина пишется в sostoyanie.json).
 NORMY = {"zhivyh": 0.90, "obshchih": 0.35, "obshchih_istoriya": 0.40, "srednih_max": 0.45, "bez_lyudey": 0.20,
-         "bez_obshchego_podryad": 5, "srednih_podryad": 3, "zoloto_max": 2, "odin_cvet_podryad": 2}
+         "bez_obshchego_podryad": 5, "srednih_podryad": 3, "zoloto_max": 2, "odin_cvet_podryad": 2, "ekshn_max": 0.15}
 
 
 def proverit_list(pl, pechat=True):
@@ -544,6 +545,9 @@ def proverit_list(pl, pechat=True):
             osh.append(f"{mx_bez} планов подряд без общего (норма ≤ 5)")
         if polnaya and mx_sr > NORMY["srednih_podryad"]:
             osh.append(f"{mx_sr} средних подряд (норма ≤ 3)")
+        ek = [k["n"] for k in P if k.get("ekshn")]
+        if polnaya and len(ek) / n > NORMY["ekshn_max"]:
+            osh.append(f"экшн-планов {len(ek)}/{n} = {pr(len(ek))} (норма ≤ 15 %: событие — символом, масса со спины, лицо; сеча в лоб даёт кашу)")
         if cv.count("zoloto") > NORMY["zoloto_max"]:
             osh.append(f"ключ zoloto у {cv.count('zoloto')} планов (норма ≤ 2: закат — один ключ из 5–6, не цвет всего ролика)")
         if mx_c > NORMY["odin_cvet_podryad"]:
@@ -849,6 +853,65 @@ def refy_geroev(pl, s, k, model):
     return out
 
 
+# Проверка клипа на «кашу» (разбор @ibrarazminka 06.12.2026): живость = медиана разницы соседних кадров (36×64, серый, 4 к/с),
+# смены = сколько раз кадр через 0,5 с не похож на прошлый (корреляция < 0,55). Откалибровано на 103: 9 клипов-каши — живость 14–37
+# или смен 4–9; спокойные (и атака конницы со спины) — живость 1–9,3, смен 0. У эталона каша в 12 % планов, у 103 — в 38 %.
+KASHA = {"zhivost": 12.0, "smen": 3}
+
+
+def zamer_klipa(f, ot=0.4, do=None):
+    W, H, n = 36, 64, 36 * 64
+    cmd = [Z.programma("ffmpeg"), "-v", "error", "-ss", str(ot)] + (["-to", str(do)] if do else []) + \
+          ["-i", str(f), "-vf", f"fps=4,scale={W}:{H},format=gray", "-f", "rawvideo", "-"]
+    raw = subprocess.run(cmd, capture_output=True).stdout
+    F = [raw[i:i + n] for i in range(0, len(raw) - n + 1, n)]
+    if len(F) < 3:
+        return 0.0, 0
+
+    def corr(a, b):
+        ma, mb = sum(a) / n, sum(b) / n
+        sab = sum((x - ma) * (y - mb) for x, y in zip(a, b))
+        saa, sbb = sum((x - ma) ** 2 for x in a), sum((y - mb) ** 2 for y in b)
+        return sab / ((saa * sbb) ** 0.5) if saa and sbb else 1.0
+
+    d = sorted(sum(abs(x - y) for x, y in zip(F[i], F[i + 1])) / n for i in range(len(F) - 1))
+    return round(d[len(d) // 2], 1), sum(1 for i in range(2, len(F), 2) if corr(F[i - 2], F[i]) < 0.55)
+
+
+def kasha(pl, pechat=True):
+    """Список планов-каши (клип есть, план не помечен ekshn). Экшн разрешён только на ekshn: true, и их ≤ 15 %."""
+    plohie = []
+    for k in pl["plany"]:
+        f = pathlib.Path(pl["_papka"]) / "klipy" / f"{k['n']}.mp4"
+        if k.get("fayl") or not f.exists():
+            continue
+        zh, sm = zamer_klipa(f, k.get("ot", 0.4))
+        plohoy = (zh > KASHA["zhivost"] or sm >= KASHA["smen"]) and not k.get("ekshn")
+        if pechat:
+            print(f"  {k['n']:<4} живость {zh:>5}  смен {sm}  {'КАША' if plohoy else 'ок'}{' (ekshn)' if k.get('ekshn') else ''}")
+        if plohoy:
+            plohie.append(k["n"])
+    return plohie
+
+
+def c_zamer(a):
+    p = pathlib.Path(a.papka)
+    pl = load(p)
+    pl["_papka"] = str(p)
+    print("Проверка клипов на кашу (норма: живость ≤ 12, смен картинки < 3; экшн только на ekshn: true):")
+    pl_ = kasha(pl)
+    print("✓ каши нет" if not pl_ else f"✗ каша: {', '.join(pl_)} — перегенерировать спокойнее (одно действие, без камеры) "
+          "или поставить ot/do на чистый кусок, или пометить ekshn: true, если это кульминация")
+
+
+def lufs(f):
+    """Интегральная громкость файла (LUFS) через ebur128; None — не вышло."""
+    r = subprocess.run([Z.programma("ffmpeg"), "-v", "info", "-nostats", "-i", str(f), "-af", "ebur128", "-f", "null", "-"],
+                       capture_output=True, text=True)
+    m = re.findall(r"I:\s+(-?[\d.]+) LUFS", r.stderr)
+    return float(m[-1]) if m else None
+
+
 def c_sobrat(a):
     """Клипы, кадры (без клипа — с наездом), куски лица аватара, голос, музыку — в montazh.json движка ролика (композиция Klipy)."""
     p, dv = pathlib.Path(a.papka), pathlib.Path(a.dvizhok or "")
@@ -884,30 +947,56 @@ def c_sobrat(a):
                 sys.exit(f"✗ План {k['n']}: пост-обработка не прошла: {r.stderr.strip()[-200:]}")
         else:
             shutil.copy(src, dst)
-        el = {"src": f"klipy/{dst.name}", "perehod": k.get("perehod", "cut")}
+        # Переход: вспышка на смене блока (поле blok), внутри блока склейка — переходы с ролями, как у эталона.
+        novyy_blok = i > 0 and k.get("blok") and k.get("blok") != pl["plany"][i - 1].get("blok")
+        el = {"src": f"klipy/{dst.name}", "perehod": k.get("perehod") or ("flash" if novyy_blok else "cut")}
+        # Камера монтажом на каждом плане: наезд и отъезд по очереди (эталон: камера едет в 71 % планов, ровно 3–7 %/с).
+        # Не трогаем, если камеру уже дала модель (в dvizhenie есть движение камеры) или план задал своё kamera.
+        kam_v_klipe = re.search(r"\b(camera|dolly|pan|orbit|tracking|push|pull)\b", k.get("dvizhenie", ""), re.I) and \
+            not re.search(r"locked|static", k.get("dvizhenie", ""), re.I)
+        kam = k.get("kamera") or ("none" if (src.suffix == ".mp4" and kam_v_klipe) else ("in" if i % 2 == 0 else "out"))
         if src.suffix == ".mp4":
             d = float(subprocess.run([Z.programma("ffprobe"), "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(src)],
                                      capture_output=True, text=True).stdout or 0)
-            if d / nado < 0.6:
-                sys.exit(f"✗ План {k['n']}: клип {d:.1f} с, а на экране {nado:.1f} с. Раздели план на два (новый кадр) — замедлять сильнее нельзя")
-            sk = round(min(1.0, d / nado), 3)
-            el.update(ot=0, do=round(min(d, nado * sk), 3), skorost=sk, zvuk=False, kamera="none")
+            # Клип — сырьё: берём чистую середину. Первые 0,4 с модель отходит от кадра, хвост перерисовывает фон (102 K15).
+            ot = k.get("ot", 0.4 if d > 3 else 0)
+            polezno = max(0.1, (k.get("do") or d - (0.5 if d > 3 else 0)) - ot)
+            if polezno / nado < 0.6:
+                sys.exit(f"✗ План {k['n']}: чистого клипа {polezno:.1f} с, а на экране {nado:.1f} с. Раздели план на два (новый кадр) — замедлять сильнее нельзя")
+            sk = round(min(1.0, polezno / nado), 3)
+            el.update(ot=ot, do=round(ot + nado * sk, 3), skorost=sk, zvuk=False, kamera=kam)
         else:
             el.update(dlit=round(nado, 3), kamera=k.get("kamera", "in"))
         out.append(el)
     muz = next((f for f in sorted((p / "muzyka").glob("*")) if f.suffix in (".mp3", ".wav", ".m4a")), None)
+    muz_db = -20
     if muz:
-        shutil.copy(muz, dv / "public" / f"music{muz.suffix}")
+        # Громкость по замеру, а не числом: музыка → −16 LUFS, дальше ставим её на 15 LU тише голоса (правило навыка монтажа).
+        r = subprocess.run([Z.programma("ffmpeg"), "-y", "-v", "error", "-i", str(muz), "-af", "loudnorm=I=-16:TP=-1.5:LRA=11",
+                            "-ar", "48000", str(dv / "public" / "music.wav")], capture_output=True, text=True)
+        if r.returncode:
+            shutil.copy(muz, dv / "public" / f"music{muz.suffix}")
+        else:
+            muz = pathlib.Path("music.wav")
+            lg = lufs(dv / "public" / f"voice{golos.suffix}") if golos else None
+            muz_db = round((lg - 15) - (-16), 1) if lg is not None else -15
     m = {"format": pl.get("format", "vertical"), "klipy": out, "golos": f"voice{golos.suffix}" if golos else None,
-         "muzyka": f"music{muz.suffix}" if muz else None, "muzykaDb": -20, "subtitry": bool(words)}
+         "muzyka": f"music{muz.suffix}" if muz else None, "muzykaDb": muz_db, "subtitry": bool(words)}
     (dv / "src" / "montazh.json").write_text(json.dumps(m, ensure_ascii=False, indent=2), encoding="utf-8")
     dl = sum(e.get("dlit") or (e["do"] - e["ot"]) / e.get("skorost", 1) for e in out)
+    dliny = [e.get("dlit") or (e["do"] - e["ot"]) / e.get("skorost", 1) for e in out]
+    if dliny and max(dliny) < 6 and dl > 30:
+        print("⚠ Ритм одной скорости: ни одного плана ≥ 6 с. У эталона длинный спокойный план (6–12 с, из 2–3 клипов) → средние → удар 0,3–1 с.")
+    pl["_papka"] = str(p)
+    ks = kasha(pl, pechat=False)
+    if ks:
+        print(f"⚠ Каша в клипах: {', '.join(ks)} (mult.py zamer — подробно). Каша по ролику хуже одного брака: перегенерировать или обрезать.")
     print(f"✓ монтаж собран: {len(out)} планов, {dl:.1f} с. Дальше навык montazh: заголовок-хук, субтитры по правилам монтаж в мульт.md, рендер.")
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["proverka", "stili", "new", "list", "promty", "smeta", "geroi", "kadry", "klipy", "sobrat"])
+    ap.add_argument("cmd", choices=["proverka", "stili", "new", "list", "promty", "smeta", "geroi", "kadry", "klipy", "zamer", "sobrat"])
     ap.add_argument("papka", nargs="?")
     ap.add_argument("--format", default="vertical", choices=list(FORMAT))
     ap.add_argument("--stil", default="A")
@@ -920,7 +1009,7 @@ def main():
     if a.cmd not in ("proverka", "stili") and not a.papka:
         sys.exit("✗ Укажи папку проекта: Projects/завод/креатив/<проект>")
     {"proverka": c_proverka, "stili": c_stili, "new": c_new, "list": c_list, "promty": c_promty, "smeta": c_smeta,
-     "geroi": c_geroi, "kadry": c_kadry, "klipy": c_klipy, "sobrat": c_sobrat}[a.cmd](a)
+     "geroi": c_geroi, "kadry": c_kadry, "klipy": c_klipy, "zamer": c_zamer, "sobrat": c_sobrat}[a.cmd](a)
 
 
 if __name__ == "__main__":
