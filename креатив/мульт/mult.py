@@ -4,6 +4,7 @@
   python3 -I mult.py stili                                 показать стиль-блоки (их текст живёт только здесь)
   python3 -I mult.py new ПАПКА [--format vertical|horizontal] [--stil A|B|V|G|P|S|M|R]   папка проекта и пустой plan.json
   python3 -I mult.py list ПАПКА                            лист раскадровки + нормы эталона (живых ≥90 %, общих ≥40 %, …). Без него kadry/klipy не пойдут
+  python3 -I mult.py promty ПАПКА                          готовые промпты кадров и клипов → promty.json (генерация в другом сервисе: ElevenLabs, Kie)
   python3 -I mult.py smeta ПАПКА                           что запустится и сколько стоит. Ничего не тратит
   python3 -I mult.py geroi ПАПКА --da КРЕДИТЫ              паспортные кадры героев (без паспорта кадры с героем не пойдут)
   python3 -I mult.py kadry ПАПКА --da КРЕДИТЫ              кадры всех планов + лист kadry/_list.jpg на проверку
@@ -547,6 +548,25 @@ def c_list(a):
 
 
 
+def c_promty(a):
+    """Готовые промпты кадров и клипов в promty.json — для генерации в другом сервисе (ElevenLabs-коннектор, Kie). Только после листа."""
+    p = pathlib.Path(a.papka)
+    pl, s = load(p), sost(p)
+    vorota(p, pl, s, a)
+    out = {"geroi": {g: prompt_geroya(pl, g) for g in pl.get("geroi", {})}, "plany": []}
+    for k in pl["plany"]:
+        if k.get("fayl"):
+            continue
+        pr = prompt_kadra(pl, k)
+        check_zapret(pl, pr)
+        out["plany"].append({"n": k["n"], "geroi": k.get("geroi", []) + k.get("ref", []), "kadr": pr,
+                             "klip": (prompt_klipa(pl, k) if k.get("klip", True) and k.get("dvizhenie") else None),
+                             "rezhim": rezhim_klipa(pl, k) if k.get("klip", True) else None})
+    f = p / "promty.json"
+    f.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"✓ {f}: героев {len(out['geroi'])}, кадров {len(out['plany'])}, клипов {sum(1 for x in out['plany'] if x['klip'])}")
+
+
 def c_proverka(a):
     d = hf("account", "status", timeout=60)
     print(f"✓ Higgsfield CLI: тариф {d.get('subscription_plan_type', '?')}, кредитов {d.get('credits', '?')}")
@@ -845,7 +865,7 @@ def c_sobrat(a):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["proverka", "stili", "new", "list", "smeta", "geroi", "kadry", "klipy", "sobrat"])
+    ap.add_argument("cmd", choices=["proverka", "stili", "new", "list", "promty", "smeta", "geroi", "kadry", "klipy", "sobrat"])
     ap.add_argument("papka", nargs="?")
     ap.add_argument("--format", default="vertical", choices=list(FORMAT))
     ap.add_argument("--stil", default="A")
@@ -857,7 +877,7 @@ def main():
     a = ap.parse_args()
     if a.cmd not in ("proverka", "stili") and not a.papka:
         sys.exit("✗ Укажи папку проекта: Projects/завод/креатив/<проект>")
-    {"proverka": c_proverka, "stili": c_stili, "new": c_new, "list": c_list, "smeta": c_smeta,
+    {"proverka": c_proverka, "stili": c_stili, "new": c_new, "list": c_list, "promty": c_promty, "smeta": c_smeta,
      "geroi": c_geroi, "kadry": c_kadry, "klipy": c_klipy, "sobrat": c_sobrat}[a.cmd](a)
 
 
