@@ -2,7 +2,7 @@
 
   python3 -I mult.py proverka                              CLI стоит, вход выполнен, сколько кредитов
   python3 -I mult.py stili                                 показать стиль-блоки (их текст живёт только здесь)
-  python3 -I mult.py new ПАПКА [--format vertical|horizontal] [--stil A|B|V|G|R]   папка проекта и пустой plan.json
+  python3 -I mult.py new ПАПКА [--format vertical|horizontal] [--stil A|B|V|G|P|S|M|R]   папка проекта и пустой plan.json
   python3 -I mult.py smeta ПАПКА                           что запустится и сколько стоит. Ничего не тратит
   python3 -I mult.py geroi ПАПКА --da КРЕДИТЫ              паспортные кадры героев (без паспорта кадры с героем не пойдут)
   python3 -I mult.py kadry ПАПКА --da КРЕДИТЫ              кадры всех планов + лист kadry/_list.jpg на проверку
@@ -38,13 +38,33 @@ STIL = {
     # Современный 2D-мульт для бытовых историй. Собран по кадрам эталона, НЕ тестировали — первый ролик начать с 2 проб.
     "V": "Modern 2D animated feature film still, painterly lighting, large expressive eyes with highlights, thick eyebrows, rosy nose and cheeks, "
          "soft cel shading, detailed cozy real-world interior, cinematic depth of field. Not 3D, not photorealistic, no text, no watermark.",
-    # «Разоблачение» (по эталону @baronques, модули/разоблачение.md): гротеск-ведущие + живописная 2D-история 90-х. Собран 03.12 по 20 роликам, НЕ тестировали.
+    # «Разоблачение» (модули/разоблачение.md): рисованная 2D-карикатура (гротеск) + живописные фоны. Проверен 04.12 на ролике из 38 планов.
     # Надписи в мире кадра (плакат, упаковка, вывеска) можно — пиши их в kadr дословно; субтитров и водяных знаков нет.
     "G": "Traditional 2D hand-drawn animated feature film still, late-1980s Eastern European adventure cartoon caricature meets 1990s Western "
          "hand-drawn feature animation: grotesque expressive caricature faces with exaggerated noses, long chins and elongated heads, clean dark "
          "ink outlines, flat color fills with soft cel shadows; richly painted detailed backgrounds, volumetric light shafts through dust, warm "
          "golden-hour light, soft gradients, rich warm palette, cinematic composition. Original characters only, nobody resembles a famous cartoon "
          "character, princess or mascot. Not 3D, not photorealistic, no anime, no subtitles, no watermark, no logo.",
+    # 3D-мульт: стилизованная компьютерная анимация «как в большом студийном мультфильме». Названий студий и чужих героев в промпте нет
+    # (фильтры моделей и чужой узнаваемый вид). Собран 05.12 по гайдам, генерацией НЕ тестировали — первый ролик начать с 2 проб.
+    "P": "Stylized 3D animated feature film still, original character design: smooth rounded appealing shapes, large expressive eyes with "
+         "clear highlights, soft skin with subtle subsurface scattering, simplified clean textures, detailed hair and fabric, soft warm key "
+         "light with gentle bounce and a clear rim light, saturated warm palette, shallow depth of field with soft bokeh, cinematic "
+         "composition. Not live action, not photorealistic, not 2D, no existing franchise characters, no text, no watermark.",
+    # Комикс «через вселенные»: чернильный контур, полутона, сдвиг печати, неон. Ритм «на двойках» и RGB-сдвиг добавляет sobrat (POST).
+    # Собран 05.12 по гайдам, генерацией НЕ тестировали.
+    "S": "Comic-book animated feature film still, original character design: bold black ink outlines of varying weight, thin cross-hatching "
+         "in the shadows, halftone dot shading, flat saturated color blocks with a slight print misregistration offset on the edges, dots "
+         "and hatching instead of soft glow or blur, neon magenta, cyan and yellow accents against deep shadow, graffiti and street energy, "
+         "dynamic tilted graphic composition. Not photorealistic, not smooth 3D render, no existing franchise characters, no speech "
+         "bubbles, no text, no watermark.",
+    # Стоп-моушн: пластилин и ручная миниатюрная декорация. Бумага / картон / шерсть — через stil_dop (стили.md). «На двойках» добавляет sobrat (POST).
+    # Собран 05.12 по гайдам и кадрам эталона, генерацией НЕ тестировали.
+    "M": "Stop-motion animation film still, photographed handmade miniature: plasticine clay characters with visible fingerprint ridges, "
+         "thumb dents and tool marks, matte waxy surface, slightly asymmetric handmade shapes, exaggerated simple features; miniature "
+         "tabletop set built by hand from cardboard, felt, wood and cotton, one warm practical lamp from the side, soft-edged shadows, "
+         "macro lens, shallow depth of field. Not smooth 3D render, no CGI polish, no glossy highlights, not photorealistic people, "
+         "no text, no watermark.",
     # «Щелчок» (модули/щелчок.md): фотореальное кино с диалогом, квартирный быт, 16:9. Собран 04.12 по разбору 23 роликов эталона, НЕ тестировали —
     # первый ролик начать с пробы одного говорящего плана. Лица держат паспорта героев (geroi), а не описание лица.
     "R": "Photorealistic cinematic film still, shot on 35mm, natural skin texture with pores, soft motivated practical light (warm lamp, "
@@ -61,6 +81,15 @@ DVIZH = {
          "no new characters, no text. Calm cinematic motion.",
     "G": "Keep the exact 2D hand-drawn cartoon look of the image, ink outlines, flat colors, same caricature faces and costumes, no 3D, "
          "no photorealism, no morphing faces, no new characters, no subtitles. Lively cartoon acting, cinematic camera.",
+    "P": "Keep the exact stylized 3D animated film look and the exact character design and face of the image, soft shading, rounded "
+         "surfacing, same colors. Smooth appealing character animation, slow smooth camera. Not live action, not photorealistic, no 2D, "
+         "no morphing faces, no new characters, no text.",
+    "S": "Keep the exact comic-book look, design and line weight of the image: bold ink outlines, halftone shading, flat colors. Stepped "
+         "hand-drawn motion with strong held poses, no motion blur, offset ghost copies on fast moves. No photorealism, no smooth 3D, "
+         "no morphing faces, no new characters, no text.",
+    "M": "Keep the exact handmade stop-motion look of the image: clay with fingerprints, miniature set, same lamp light. Stop-motion "
+         "animation on twos, poses held, slight frame-to-frame jitter, no motion blur, no smooth interpolation, mostly locked camera. "
+         "No smooth 3D render, no CGI polish, no photorealism, no morphing faces, no new characters, no text.",
     "R": "Keep the exact photorealistic look, faces and clothes of the image, natural subtle acting, calm camera (slow push-in or static), "
          "no shaky cam, no morphing faces, no extra people, no text, no subtitles.",
 }
@@ -76,6 +105,10 @@ GOVORIT = ("Animate this exact image. {kto} speaks the line from the audio with 
 GOVORIT_R = ("Animate this exact image. {kto} speaks the line from the audio with precise lip sync, every syllable matches the audio. "
              "Natural film acting: small real gestures, breathing, eyes and brows carry the emotion. Only {kto} moves the mouth; "
              "everyone else keeps the mouth closed and reacts quietly. ")
+# Пост-обработка клипов при sobrat: то, что модель из промпта надёжно не делает. «На двойках» = 12 разных кадров в секунду (fps=12,fps=24),
+# S — ещё сдвиг каналов «как брак печати». Выключить у плана: "post": false (панорама на 12 к/с рвётся — такие планы оставляй гладкими).
+# Команды ffmpeg проверены 05.12.2026 на клипе; как выглядит на готовом ролике в этих стилях — НЕ проверено.
+POST = {"S": "fps=12,fps=24,rgbashift=rh=-4:bh=4", "M": "fps=12,fps=24"}
 REF = "Same {kto} as in the reference image, same face, same costume, same drawing style. "
 BEZ_LICA = ("Never show {imya}'s face: seen from behind, or face hidden in deep shadow, or cropped out of frame. ")
 ZAGOLOVOK = " Leave empty sky or calm empty space in the upper third of the frame for a title."
@@ -208,9 +241,9 @@ def zapisat(p, s):
 
 
 def stil(pl):
-    s = (pl.get("stil") or "A").upper().replace("В", "V").replace("А", "A").replace("Б", "B").replace("Г", "G").replace("Р", "R")
+    s = (pl.get("stil") or "A").upper().replace("В", "V").replace("А", "A").replace("Б", "B").replace("Г", "G").replace("Р", "R").replace("П", "P").replace("С", "S").replace("М", "M")
     if s not in STIL:
-        sys.exit(f"✗ stil «{pl.get('stil')}» — бывает A (Аниме), B, V, G (Разоблачение), R (Щелчок) — mult.py stili")
+        sys.exit(f"✗ stil «{pl.get('stil')}» — бывает A (Аниме), B, V, G (Разоблачение), P (3D-мульт), S (Комикс), M (Стоп-моушн), R (Щелчок) — mult.py stili")
     return s
 
 
@@ -245,14 +278,24 @@ def prompt_kadra(pl, k):
     return t + "\n\nSTYLE: " + STIL[stil(pl)] + (" " + pl["stil_dop"] if pl.get("stil_dop") else "")
 
 
+# «Замок стиля» первой строкой промпта клипа: без названного стиля видеомодель уходит в живое кино (гайды Seedance, 05.12.2026).
+ZAMOK = {"A": "2D hand-drawn cel anime", "B": "flat two-tone retro illustration", "V": "2D animated film", "G": "2D hand-drawn cartoon",
+         "P": "stylized 3D animated feature film", "S": "comic-book", "M": "handmade stop-motion clay"}
+
+
+def zamok(pl):
+    z = ZAMOK.get(stil(pl))
+    return f"This must look like {z} animation, not live action, not photorealistic. " if z else ""
+
+
 def prompt_klipa(pl, k):
-    return k["dvizhenie"].strip() + " " + DVIZH[stil(pl)]
+    return zamok(pl) + k["dvizhenie"].strip() + " " + DVIZH[stil(pl)]
 
 
 def prompt_govorit(pl, k):
     kto = k["govorit"]
     kto = f"The character {kto}" if isinstance(kto, str) else "The speaking character"
-    return (GOVORIT_R if stil(pl) == "R" else GOVORIT).format(kto=kto) + k.get("dvizhenie", "").strip() + " " + DVIZH[stil(pl)]
+    return zamok(pl) + (GOVORIT_R if stil(pl) == "R" else GOVORIT).format(kto=kto) + k.get("dvizhenie", "").strip() + " " + DVIZH[stil(pl)]
 
 
 def rezhim_klipa(pl, k):
@@ -411,7 +454,7 @@ def c_new(a):
     if f.exists():
         sys.exit(f"✗ {f} уже есть — не перезаписываю")
     plan = {
-        "nazvanie": p.name, "format": a.format, "stil": a.stil, "stil_dop": "", "zaprety": [],
+        "nazvanie": p.name, "format": a.format, "stil": a.stil, "stil_dop": "", "zaprety": [], "klip": "seedance_fast",
         "geroi": {"voin": {"opisanie": "ЗАМЕНИ: одна неизменная строка — возраст, лицо, волосы, одежда, оружие, цвета", "lico": True}},
         "plany": [
             {"n": "01", "tekst": "фраза диктора", "kadr": "ЗАМЕНИ: крупность + ракурс + кто + что делает + где + свет",
@@ -655,7 +698,14 @@ def c_sobrat(a):
         if not src.exists():
             sys.exit(f"✗ План {k['n']}: нет ни клипа, ни кадра ({src})")
         dst = pub / (f"{k['n']}-{src.name}" if k.get("fayl") else src.name)
-        shutil.copy(src, dst)
+        post = POST.get(stil(pl)) if (src.suffix == ".mp4" and not k.get("fayl") and k.get("post", True)) else None
+        if post:
+            r = subprocess.run([Z.programma("ffmpeg"), "-y", "-v", "error", "-i", str(src), "-vf", post, "-an", "-c:v", "libx264", "-crf", "16",
+                                "-pix_fmt", "yuv420p", str(dst)], capture_output=True, text=True)
+            if r.returncode:
+                sys.exit(f"✗ План {k['n']}: пост-обработка не прошла: {r.stderr.strip()[-200:]}")
+        else:
+            shutil.copy(src, dst)
         el = {"src": f"klipy/{dst.name}", "perehod": k.get("perehod", "cut")}
         if src.suffix == ".mp4":
             d = float(subprocess.run([Z.programma("ffprobe"), "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(src)],
