@@ -3,6 +3,7 @@
   python3 -I mult.py proverka                              CLI стоит, вход выполнен, сколько кредитов
   python3 -I mult.py stili                                 показать стиль-блоки (их текст живёт только здесь)
   python3 -I mult.py new ПАПКА [--format vertical|horizontal] [--stil A|B|V|G|P|S|M|R]   папка проекта и пустой plan.json
+  python3 -I mult.py list ПАПКА                            лист раскадровки + нормы эталона (живых ≥90 %, общих ≥40 %, …). Без него kadry/klipy не пойдут
   python3 -I mult.py smeta ПАПКА                           что запустится и сколько стоит. Ничего не тратит
   python3 -I mult.py geroi ПАПКА --da КРЕДИТЫ              паспортные кадры героев (без паспорта кадры с героем не пойдут)
   python3 -I mult.py kadry ПАПКА --da КРЕДИТЫ              кадры всех планов + лист kadry/_list.jpg на проверку
@@ -26,11 +27,14 @@ FORMAT = {"vertical": "9:16", "horizontal": "16:9"}
 
 # Стиль-блоки. Идут в КОНЕЦ каждого промпта кадра дословно. Править только после теста и записи в стили.md.
 STIL = {
-    # Аниме-90-х (основной). Проверен 03.12: тесты т1/т2 и 16 кадров ролика про Аттилу.
-    "A": "2D hand-drawn animation film still. 1990s Japanese anime feature film meets modern Western adult animation, bold clean ink outlines, "
-         "flat cel shading with hard-edged deep shadows, clean flat color fills, minimal texture, painted matte background with soft gradients, "
-         "cool violet-blue sky, limited palette of burnt orange, crimson and gold against slate blue and teal, strong golden-hour rim light, "
-         "expressive sharp eyes, simplified anatomy, subtle film grain. Not 3D, not photorealistic, no plastic skin, no text, no watermark.",
+    # Аниме (основной), v2 от 05.12.2026 — по разбору «до костей» (креатив/мульт/до-костей/кадр.md).
+    # Небо, закат и палитры здесь НЕТ: v1 вписывал «golden-hour rim light, violet-blue sky» в каждый кадр и перебивал свет плана —
+    # в ролике 103 15 кадров из 18 вышли одним сиреневым закатом. Свет и цвет задаёт план (поле "cvet", словарь CVET ниже).
+    # «Japanese anime» убрано: давало анимешные рты, линии скорости, бумагу. Генерацией v2 ещё НЕ проверен — первый ролик начать с проб.
+    "A": "2D hand-drawn animated feature film still. Angular simplified adult character design: narrow sharp eyes, heavy brows, strong "
+         "cheekbones. Thin dark outlines, large flat color fills, big hard-edged shadow shapes that merge into the dark areas of the frame; "
+         "few interior lines. Costumes read as one or two large color masses, ornament only as a few big shapes. Simple painted background, "
+         "soft and slightly out of focus behind the subject. No paper texture, no speed lines. Not 3D, not photorealistic, no text, no watermark.",
     # Ретро-иллюстрация, две краски. Тест т3 — средне (без "no border" рисовал рамку-открытку).
     "B": "Vintage 1970s illustrated storybook / retro poster animation still, strict two-tone palette: deep teal-green shadows and glowing "
          "amber-orange light, flat graphic shapes, visible paper grain, strong diagonal shafts of light, full-bleed image with no border, "
@@ -73,7 +77,7 @@ STIL = {
 }
 # Хвост промпта оживления: держит рисовку. Проверен на 16 клипах ролика про Аттилу (Kling 3.0 pro, Kling 4.0).
 DVIZH = {
-    "A": "Keep the exact 2D hand-drawn cel-shaded anime look of the image, bold ink outlines, flat colors, no 3D, no photorealism, "
+    "A": "Keep the exact 2D hand-drawn cel animation look of the image, thin dark outlines, large flat colors, same light and colors, no 3D, no photorealism, "
          "no morphing faces, no new characters, no text. Calm cinematic motion.",
     "B": "Keep the exact flat two-tone retro illustration look of the image, paper grain, no 3D, no photorealism, no morphing faces, "
          "no new characters, no text. Calm cinematic motion.",
@@ -109,6 +113,24 @@ GOVORIT_R = ("Animate this exact image. {kto} speaks the line from the audio wit
 # S — ещё сдвиг каналов «как брак печати». Выключить у плана: "post": false (панорама на 12 к/с рвётся — такие планы оставляй гладкими).
 # Команды ffmpeg проверены 05.12.2026 на клипе; как выглядит на готовом ролике в этих стилях — НЕ проверено.
 POST = {"S": "fps=12,fps=24,rgbashift=rh=-4:bh=4", "M": "fps=12,fps=24"}
+# Цветовой ключ плана (поле "cvet"): свет и цвет задаёт план, а не стиль. У эталона соседние планы почти всегда разного ключа,
+# закат — один ключ из 5–6. Разбор: креатив/мульт/до-костей/кадр.md, «Свет и цветовой сценарий».
+CVET = {
+    "krasnyy": "COLOR KEY: the whole frame red-orange, figures as near-black silhouettes with a thin hot rim light, half of every face in black shadow.",
+    "noch": "COLOR KEY: deep blue night, most of the frame in shadow, one cold moonlight rim on the figure.",
+    "lampa": "COLOR KEY: one warm amber pool of lamp or fire light, everything else black-brown.",
+    "den": "COLOR KEY: flat daylight, pale cyan sky, green-gold grass, one small red accent.",
+    "kholod": "COLOR KEY: grey-white snow and pale blue, low contrast, one small warm accent.",
+    "zoloto": "COLOR KEY: low gold sun behind the subject, long shadows, warm haze.",
+}
+# Крупность плана (поле "krupnost") — какой план увидит зритель. Слова идут в начало промпта: общий без них модель делает средним
+# (в 103 модель сама дорисовала лица на передний план общих).
+KRUPNOST = {
+    "obshchiy": "Wide shot: figures small, no taller than a quarter of the frame, no people in the foreground, at least a third of the frame is sky, land or darkness. ",
+    "sredniy": "Medium shot. ",
+    "krupnyy": "Close-up: one face or one object fills the frame, background black or plain. ",
+    "detal": "Extreme close-up detail of one object or hand filling the frame, background black or plain. ",
+}
 REF = "Same {kto} as in the reference image, same face, same costume, same drawing style. "
 BEZ_LICA = ("Never show {imya}'s face: seen from behind, or face hidden in deep shadow, or cropped out of frame. ")
 ZAGOLOVOK = " Leave empty sky or calm empty space in the upper third of the frame for a title."
@@ -256,8 +278,9 @@ def check_zapret(pl, text):
 
 def prompt_geroya(pl, gid):
     g = pl["geroi"][gid]
-    t = ("Character reference sheet frame, medium shot, three-quarter view, even soft light, full costume visible, simple background "
-         f"of the story's world. HERO: {g['opisanie']}")
+    t = ("Character reference sheet frame, medium shot, three-quarter view, full costume visible, plain flat dark grey background, "
+         "no sky, no landscape, light from one side, half the face in shadow. "
+         f"HERO: {g['opisanie']}")
     if g.get("lico") is False:
         t += " " + BEZ_LICA.format(imya="this person") + "Show the full costume and silhouette."
     return t + "\n\nSTYLE: " + STIL[stil(pl)] + (" " + pl["stil_dop"] if pl.get("stil_dop") else "")
@@ -268,7 +291,9 @@ def prompt_kadra(pl, k):
     t = ""
     if gg:
         t += REF.format(kto="character" if len(gg) == 1 else "characters")
-    t += k["kadr"].strip()
+    t += KRUPNOST.get(k.get("krupnost"), "") + k["kadr"].strip()
+    if k.get("cvet") in CVET:
+        t += " " + CVET[k["cvet"]]
     if k.get("zagolovok"):
         t += ZAGOLOVOK
     for g in gg:
@@ -279,7 +304,7 @@ def prompt_kadra(pl, k):
 
 
 # «Замок стиля» первой строкой промпта клипа: без названного стиля видеомодель уходит в живое кино (гайды Seedance, 05.12.2026).
-ZAMOK = {"A": "2D hand-drawn cel anime", "B": "flat two-tone retro illustration", "V": "2D animated film", "G": "2D hand-drawn cartoon",
+ZAMOK = {"A": "2D hand-drawn cel", "B": "flat two-tone retro illustration", "V": "2D animated film", "G": "2D hand-drawn cartoon",
          "P": "stylized 3D animated feature film", "S": "comic-book", "M": "handmade stop-motion clay"}
 
 
@@ -434,6 +459,94 @@ def kadry_klipa(f, out):
 
 
 # ---------- команды ----------
+# Нормы раскадровки — цифры эталона (74 ролика, 1 402 плана; до-костей/движение-и-раскадровка.md). Ролик 103 их нарушил: живых 27 %,
+# средних 59 %, 7 средних подряд — Бобби: «мало анимации, фото вместо видео, всё средним планом». Поэтому проверка в коде, а не в тексте:
+# kadry и klipy не запустятся, пока лист не прошёл (обход — --prinyat "причина", причина пишется в sostoyanie.json).
+NORMY = {"zhivyh": 0.90, "obshchih": 0.35, "obshchih_istoriya": 0.40, "srednih_max": 0.45, "bez_lyudey": 0.20,
+         "bez_obshchego_podryad": 5, "srednih_podryad": 3, "zoloto_max": 2, "odin_cvet_podryad": 2}
+
+
+def proverit_list(pl, pechat=True):
+    """Лист раскадровки + проверка норм. Возвращает список ошибок."""
+    P = [k for k in pl["plany"]]
+    n = len(P)
+    osh = []
+    nety = [k["n"] for k in P if k.get("krupnost") not in KRUPNOST or k.get("cvet") not in CVET or "lyudi" not in k]
+    if nety:
+        osh.append(f"у планов {', '.join(nety)} нет krupnost ({'/'.join(KRUPNOST)}), cvet ({'/'.join(CVET)}) или lyudi (true/false)")
+    zhiv = sum(1 for k in P if k.get("fayl") or k.get("klip", True))
+    kr = [k.get("krupnost") for k in P]
+    ob, sr = kr.count("obshchiy"), kr.count("sredniy")
+    bl = sum(1 for k in P if k.get("lyudi") is False)
+    ist = pl.get("zhanr", "istoriya") in ("istoriya", "narod")  # zhanr: istoriya | narod | pritcha | dialog | razoblachenie | pesnya
+    run_bez, mx_bez, run_sr, mx_sr = 0, 0, 0, 0
+    for x in kr:
+        run_bez = 0 if x == "obshchiy" else run_bez + 1
+        run_sr = run_sr + 1 if x == "sredniy" else 0
+        mx_bez, mx_sr = max(mx_bez, run_bez), max(mx_sr, run_sr)
+    cv = [k.get("cvet") for k in P]
+    run_c, mx_c = 1, 1
+    for a_, b_ in zip(cv, cv[1:]):
+        run_c = run_c + 1 if a_ == b_ else 1
+        mx_c = max(mx_c, run_c)
+    nob = NORMY["obshchih_istoriya"] if ist else NORMY["obshchih"]
+    pr = lambda x: f"{round(100 * x / n)} %"
+    if n:
+        if zhiv / n < NORMY["zhivyh"]:
+            osh.append(f"живых {zhiv}/{n} = {pr(zhiv)} (норма ≥ 90 %: без клипа — только вспышка, карта, документ)")
+        polnaya = pl.get("zhanr", "istoriya") in ("istoriya", "narod", "pritcha")  # диалог, «Разоблачение», песня — свои пропорции крупностей
+        if polnaya and ob / n < nob:
+            osh.append(f"общих {ob}/{n} = {pr(ob)} (норма ≥ {round(nob * 100)} %)")
+        if polnaya and sr / n > NORMY["srednih_max"]:
+            osh.append(f"средних {sr}/{n} = {pr(sr)} (норма ≤ 45 %)")
+        if polnaya and bl / n < NORMY["bez_lyudey"]:
+            osh.append(f"без людей {bl}/{n} = {pr(bl)} (норма ≥ 20 %: пейзаж, символ, предмет)")
+        if polnaya and mx_bez > NORMY["bez_obshchego_podryad"]:
+            osh.append(f"{mx_bez} планов подряд без общего (норма ≤ 5)")
+        if polnaya and mx_sr > NORMY["srednih_podryad"]:
+            osh.append(f"{mx_sr} средних подряд (норма ≤ 3)")
+        if cv.count("zoloto") > NORMY["zoloto_max"]:
+            osh.append(f"ключ zoloto у {cv.count('zoloto')} планов (норма ≤ 2: закат — один ключ из 5–6, не цвет всего ролика)")
+        if mx_c > NORMY["odin_cvet_podryad"]:
+            osh.append(f"{mx_c} плана подряд одного цветового ключа (норма ≤ 2: соседние — разного ключа)")
+        if not any(x in ("krupnyy", "detal") for x in kr):
+            osh.append("нет ни одного крупного или детали")
+    if pechat:
+        print("№   крупность  люди  цвет      клип           фраза")
+        for k in P:
+            kl = "аватар" if k.get("fayl") else ("НЕТ" if not k.get("klip", True) else rezhim_klipa(pl, k))
+            print(f"{k['n']:<3} {str(k.get('krupnost', '?')):<10} {'да ' if k.get('lyudi') else 'нет' if k.get('lyudi') is False else '?  '}   "
+                  f"{str(k.get('cvet', '?')):<9} {kl:<14} {k.get('tekst', '')[:50]}")
+        if n:
+            print(f"\nПРОВЕРКА: живых {pr(zhiv)} · общих {pr(ob)} · средних {pr(sr)} · крупных+деталей {pr(kr.count('krupnyy') + kr.count('detal'))} · "
+                  f"без людей {pr(bl)} · подряд без общего {mx_bez} · средних подряд {mx_sr} · один цвет подряд {mx_c}")
+        print("✓ Лист проходит нормы эталона." if not osh else "✗ Не проходит:\n  - " + "\n  - ".join(osh))
+    return osh
+
+
+def vorota(p, pl, s, a):
+    """Кадры и клипы — только после листа, который прошёл нормы (или явное --prinyat)."""
+    osh = proverit_list(pl, pechat=False)
+    if not osh:
+        return
+    if getattr(a, "prinyat", None):
+        s["prinyato"] = {"prichina": a.prinyat, "oshibki": osh}
+        zapisat(p, s)
+        print(f"⚠ Лист не проходит нормы, принято: {a.prinyat}")
+        return
+    sys.exit("✗ Раскадровка не проходит нормы эталона (mult.py list " + str(p) + "):\n  - " + "\n  - ".join(osh) +
+             "\nИсправь plan.json или запусти с --prinyat \"причина\".")
+
+
+def c_list(a):
+    p = pathlib.Path(a.papka)
+    pl = load(p)
+    stil(pl)
+    if proverit_list(pl):
+        sys.exit(1)
+
+
+
 def c_proverka(a):
     d = hf("account", "status", timeout=60)
     print(f"✓ Higgsfield CLI: тариф {d.get('subscription_plan_type', '?')}, кредитов {d.get('credits', '?')}")
@@ -454,15 +567,16 @@ def c_new(a):
     if f.exists():
         sys.exit(f"✗ {f} уже есть — не перезаписываю")
     plan = {
-        "nazvanie": p.name, "format": a.format, "stil": a.stil, "stil_dop": "", "zaprety": [], "klip": "seedance_fast",
+        "nazvanie": p.name, "format": a.format, "stil": a.stil, "zhanr": "istoriya", "stil_dop": "", "zaprety": [], "klip": "seedance_fast",
         "geroi": {"voin": {"opisanie": "ЗАМЕНИ: одна неизменная строка — возраст, лицо, волосы, одежда, оружие, цвета", "lico": True}},
         "plany": [
-            {"n": "01", "tekst": "фраза диктора", "kadr": "ЗАМЕНИ: крупность + ракурс + кто + что делает + где + свет",
+            {"n": "01", "tekst": "фраза диктора", "krupnost": "sredniy", "lyudi": True, "cvet": "krasnyy",
+             "kadr": "ЗАМЕНИ: ракурс + где фигура и сколько кадра занимает + кто + ОДНО действие + простой фон + что пусто",
              "geroi": ["voin"], "zagolovok": True, "dvizhenie": "ЗАМЕНИ: одно живое движение + одна камера", "klip": True, "glavnyy": True},
         ],
     }
     f.write_text(json.dumps(plan, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"✓ {f}\n  Заполни по раскадровка.md, потом mult.py smeta {p}")
+    print(f"✓ {f}\n  Заполни по раскадровка.md, потом mult.py list {p} (нормы эталона) и mult.py smeta {p}")
 
 
 def c_smeta(a):
@@ -520,6 +634,7 @@ def c_geroi(a):
 def c_kadry(a):
     p = pathlib.Path(a.papka)
     pl, s = load(p), sost(p)
+    vorota(p, pl, s, a)
     kassa = Kassa(a.da, a.fake)
     zan = set(a.zanovo.split(",")) if a.zanovo else set()
     for k in pl["plany"]:
@@ -549,6 +664,7 @@ def c_kadry(a):
 def c_klipy(a):
     p = pathlib.Path(a.papka)
     pl, s = load(p), sost(p)
+    vorota(p, pl, s, a)
     kassa = Kassa(a.da, a.fake)
     zan = set(a.zanovo.split(",")) if a.zanovo else set()
     gotovye = []
@@ -729,18 +845,19 @@ def c_sobrat(a):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["proverka", "stili", "new", "smeta", "geroi", "kadry", "klipy", "sobrat"])
+    ap.add_argument("cmd", choices=["proverka", "stili", "new", "list", "smeta", "geroi", "kadry", "klipy", "sobrat"])
     ap.add_argument("papka", nargs="?")
     ap.add_argument("--format", default="vertical", choices=list(FORMAT))
     ap.add_argument("--stil", default="A")
     ap.add_argument("--da", type=float)
     ap.add_argument("--zanovo", default="")
     ap.add_argument("--fake", action="store_true")
+    ap.add_argument("--prinyat", help="kadry/klipy: запустить, хотя лист не проходит нормы (причина пишется в sostoyanie.json)")
     ap.add_argument("--dvizhok", help="для sobrat: папка движка ролика")
     a = ap.parse_args()
     if a.cmd not in ("proverka", "stili") and not a.papka:
         sys.exit("✗ Укажи папку проекта: Projects/завод/креатив/<проект>")
-    {"proverka": c_proverka, "stili": c_stili, "new": c_new, "smeta": c_smeta,
+    {"proverka": c_proverka, "stili": c_stili, "new": c_new, "list": c_list, "smeta": c_smeta,
      "geroi": c_geroi, "kadry": c_kadry, "klipy": c_klipy, "sobrat": c_sobrat}[a.cmd](a)
 
 
