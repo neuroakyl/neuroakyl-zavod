@@ -78,12 +78,12 @@ STIL = {
 }
 # Хвост промпта оживления: держит рисовку. Проверен на 16 клипах ролика про Аттилу (Kling 3.0 pro, Kling 4.0).
 DVIZH = {
-    "A": "Keep the exact 2D hand-drawn cel animation look of the image, thin dark outlines, large flat colors, same light and colors, no 3D, no photorealism, "
-         "no morphing faces, no new characters, no text. Calm cinematic motion.",
+    "A": "Keep the exact 2D hand-drawn cel animation look of the image: thin dark outlines, large flat colors, same light and colors. "
+         "Faces, hands and horses stay stable, no deformation, no line boil, no jitter. No 3D, no photorealism, no new characters, no text.",
     "B": "Keep the exact flat two-tone retro illustration look of the image, paper grain, no 3D, no photorealism, no morphing faces, "
-         "no new characters, no text. Calm cinematic motion.",
+         "no new characters, no text. Faces and hands stable, no deformation, no jitter.",
     "V": "Keep the exact 2D animated film look of the image, soft cel shading, no 3D, no photorealism, no morphing faces, "
-         "no new characters, no text. Calm cinematic motion.",
+         "no new characters, no text. Faces and hands stable, no deformation, no jitter.",
     "G": "Keep the exact 2D hand-drawn cartoon look of the image, ink outlines, flat colors, same caricature faces and costumes, no 3D, "
          "no photorealism, no morphing faces, no new characters, no subtitles. Lively cartoon acting, cinematic camera.",
     "P": "Keep the exact stylized 3D animated film look and the exact character design and face of the image, soft shading, rounded "
@@ -132,6 +132,25 @@ KRUPNOST = {
     "krupnyy": "Close-up: one face or one object fills the frame, background black or plain. ",
     "detal": "Extreme close-up detail of one object or hand filling the frame, background black or plain. ",
 }
+# Куда движется главное в плане (поле "kuda") и к чему (поле "cel"). Ролик 103 (06.12.2026, Бобби: «идут захватывать крепость, а при анимации
+# от неё убегают; люди идут в разные стороны»): картинка ставила цель ЗА спиной героев, лицом в камеру, — модель оживляет как бегство.
+# Правило: цель движения всегда ВПЕРЕДИ по ходу — либо со спины (уходят вглубь к цели), либо профилем (цель у края, куда идут).
+# Одна сторона конфликта весь ролик идёт в одну сторону экрана (правило 180°) — "storona" плана + "geografiya" в plan.json.
+KUDA = {
+    "ot_kamery": ("Seen from behind: they face away from the viewer and move into the depth of the frame toward {cel}, which is ahead of them "
+                  "in the background. ",
+                  "They keep moving away from the camera, deeper into the frame toward {cel}, the whole time; nobody turns back or moves toward "
+                  "the camera. "),
+    "vpravo": ("Side view: they face and move toward the right edge of the frame, {cel} is on the right side, open empty space in front of them "
+               "on the right. ",
+               "They move steadily from left to right across the frame toward {cel} on the right, the whole time; nobody turns around or walks left. "),
+    "vlevo": ("Side view: they face and move toward the left edge of the frame, {cel} is on the left side, open empty space in front of them "
+              "on the left. ",
+              "They move steadily from right to left across the frame toward {cel} on the left, the whole time; nobody turns around or walks right. "),
+    "k_kamere": ("They face the viewer and come toward the camera; nothing they are heading for is behind them. ",
+                 "They move toward the camera the whole time. "),
+    "na_meste": ("", "They stay in place: no walking or riding away. "),
+}
 REF = "Same {kto} as in the reference image, same face, same costume, same drawing style. "
 BEZ_LICA = ("Never show {imya}'s face: seen from behind, or face hidden in deep shadow, or cropped out of frame. ")
 ZAGOLOVOK = " Leave empty sky or calm empty space in the upper third of the frame for a title."
@@ -140,14 +159,15 @@ ZAGOLOVOK = " Leave empty sky or calm empty space in the upper third of the fram
 KARTINKA = ("gpt_image_2_6", {"resolution": "2k", "quality": "high"}, 2)
 KLIP = {
     "obychnyy": ("kling3_0", {"mode": "pro", "sound": "off", "duration": "5"}, 7.5),
-    "glavnyy": ("kling4_0", {"mode": "image-to-video", "resolution": "1080p", "duration": "5"}, 18.75),
+    # Главный план (хук, экшн, кульминация) — Seedance 2.0 std: Бобби 06.12.2026 «Сиденс 2.0 может намного лучше, всё зависит от промпта».
+    "glavnyy": ("seedance_2_0", {"mode": "std", "resolution": "720p", "generate_audio": "false"}, 4.5),
     "deshevyy": ("kling3_0", {"mode": "std", "sound": "off", "duration": "5"}, 6.25),
     # Seedance 2.0 — цена за СЕКУНДУ, длина = длина плана (4–15 с). Звук модели выключен: в ролик идёт наш голос и наши SFX.
-    "seedance": ("seedance_2_0", {"mode": "std", "resolution": "720p", "generate_audio": "false", "genre": "comedy"}, 4.5),
-    "seedance_fast": ("seedance_2_0", {"mode": "fast", "resolution": "720p", "generate_audio": "false", "genre": "comedy"}, 2.5),
+    "seedance": ("seedance_2_0", {"mode": "std", "resolution": "720p", "generate_audio": "false"}, 4.5),
+    "seedance_fast": ("seedance_2_0", {"mode": "fast", "resolution": "720p", "generate_audio": "false"}, 2.5),
     "wan": ("wan2_7", {"resolution": "1080p"}, 2.5),
 }
-POSEK = {"seedance": (4, 15), "seedance_fast": (4, 15), "wan": (2, 15)}  # режимы с ценой за секунду: (мин, макс) длины; wan — Wan 2.7 1080p без звука, точно держит кадр
+POSEK = {"seedance": (4, 15), "seedance_fast": (4, 15), "glavnyy": (4, 15), "wan": (2, 15)}  # режимы с ценой за секунду: (мин, макс) длины; wan — Wan 2.7 1080p без звука, точно держит кадр
 # Говорящий: цена за СЕКУНДУ, длина = длина куска голоса плана (generate cost 03.12.2026). Выбор — "govor" в plan.json (по умолчанию wan).
 # (модель, параметры, кр./с, мин. длина, флаг аудио). wan: Wan 2.7 1080p, держит кадр точно, 2–15 с. seedance: Seedance 2.0 720p, игра телом
 # и камера живее (выбор автора 03.12.2026 после пробы «Wan слева / Seedance справа»), 4–15 с, аудио-референс 2–15 с, первые ~0,5 с уходит от кадра.
@@ -293,6 +313,8 @@ def prompt_kadra(pl, k):
     if gg:
         t += REF.format(kto="character" if len(gg) == 1 else "characters")
     t += KRUPNOST.get(k.get("krupnost"), "") + k["kadr"].strip()
+    if k.get("kuda") in KUDA:
+        t += " " + KUDA[k["kuda"]][0].format(cel=k.get("cel") or "their goal")
     if k.get("cvet") in CVET:
         t += " " + CVET[k["cvet"]]
     if k.get("zagolovok"):
@@ -314,8 +336,12 @@ def zamok(pl):
     return f"This must look like {z} animation, not live action, not photorealistic. " if z else ""
 
 
+def napravlenie(k):
+    return KUDA[k["kuda"]][1].format(cel=k.get("cel") or "their goal") if k.get("kuda") in KUDA else ""
+
+
 def prompt_klipa(pl, k):
-    return zamok(pl) + k["dvizhenie"].strip() + " " + DVIZH[stil(pl)]
+    return zamok(pl) + k["dvizhenie"].strip() + " " + napravlenie(k) + DVIZH[stil(pl)]
 
 
 def prompt_govorit(pl, k):
@@ -327,7 +353,7 @@ def prompt_govorit(pl, k):
 def rezhim_klipa(pl, k):
     if k.get("govorit"):
         return "govorit"
-    return "glavnyy" if k.get("glavnyy") else (k["klip"] if isinstance(k.get("klip"), str) else (pl.get("klip") or "obychnyy"))
+    return "glavnyy" if k.get("glavnyy") else (k["klip"] if isinstance(k.get("klip"), str) else (pl.get("klip") or "seedance_fast"))  # по умолчанию Seedance 2.0 fast; Kling — только явно "klip": "obychnyy"
 
 
 def vybrat(spisok, zanovo):
@@ -475,6 +501,18 @@ def proverit_list(pl, pechat=True):
     nety = [k["n"] for k in P if k.get("krupnost") not in KRUPNOST or k.get("cvet") not in CVET or "lyudi" not in k]
     if nety:
         osh.append(f"у планов {', '.join(nety)} нет krupnost ({'/'.join(KRUPNOST)}), cvet ({'/'.join(CVET)}) или lyudi (true/false)")
+    bez_kuda = [k["n"] for k in P if k.get("kuda") not in KUDA]
+    if bez_kuda:
+        osh.append(f"у планов {', '.join(bez_kuda)} нет kuda ({'/'.join(KUDA)}): куда движется главное — без этого модель путает направление")
+    beg = [k["n"] for k in P if k.get("kuda") == "k_kamere" and k.get("cel")]
+    if beg:
+        osh.append(f"планы {', '.join(beg)}: идут на камеру, а цель («cel») за спиной — читается как бегство. Снимать со спины (ot_kamery) "
+                   "или профилем к цели (vpravo/vlevo)")
+    geo = pl.get("geografiya", {})
+    for k in P:
+        st = k.get("storona")
+        if st and geo.get(st) and k.get("kuda") in ("vpravo", "vlevo") and k["kuda"] != geo[st]:
+            osh.append(f"план {k['n']}: сторона «{st}» по ролику идёт {geo[st]}, а здесь {k['kuda']} — правило 180°, зритель решит, что они бегут назад")
     zhiv = sum(1 for k in P if k.get("fayl") or k.get("klip", True))
     kr = [k.get("krupnost") for k in P]
     ob, sr = kr.count("obshchiy"), kr.count("sredniy")
@@ -591,7 +629,7 @@ def c_new(a):
         "geroi": {"voin": {"opisanie": "ЗАМЕНИ: одна неизменная строка — возраст, лицо, волосы, одежда, оружие, цвета", "lico": True}},
         "plany": [
             {"n": "01", "tekst": "фраза диктора", "krupnost": "sredniy", "lyudi": True, "cvet": "krasnyy",
-             "kadr": "ЗАМЕНИ: ракурс + где фигура и сколько кадра занимает + кто + ОДНО действие + простой фон + что пусто",
+             "kadr": "ЗАМЕНИ: ракурс + где фигура и сколько кадра занимает + кто + ОДНО действие + простой фон", "kuda": "ot_kamery", "cel": "ЗАМЕНИ: куда идут (цель впереди)",
              "geroi": ["voin"], "zagolovok": True, "dvizhenie": "ЗАМЕНИ: одно живое движение + одна камера", "klip": True, "glavnyy": True},
         ],
     }
@@ -717,6 +755,10 @@ def c_klipy(a):
             sys.exit(f"✗ План {k['n']}: klip «{rezhim}» — бывает true/false или {', '.join(KLIP)}")
         vid = KLIP[rezhim]
         params = dict(vid[1], aspect_ratio=FORMAT[pl.get("format", "vertical")])
+        if vid[0].startswith("seedance"):
+            # Жанр Seedance задаёт характер движения. Было вшито "comedy" для всех (наследство «Разоблачения») — история 103 двигалась
+            # как комедия. Теперь: план "genre" → ролик "genre" → по жанру ролика (история/народ — epic, иначе auto).
+            params["genre"] = k.get("genre") or pl.get("genre") or ("epic" if pl.get("zhanr", "istoriya") in ("istoriya", "narod") else "auto")
         if rezhim in POSEK:
             _, words, starts, end = raskladka(p, pl)
             i = pl["plany"].index(k)
