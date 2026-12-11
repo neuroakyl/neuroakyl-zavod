@@ -111,16 +111,19 @@ def ch(x):
     return f"{x:,}".replace(",", " ") if isinstance(x, (int, float)) else str(x)
 
 
-INS = [("oxvat", "охват", ("reach",)), ("sohr", "сохр.", ("saved", "saves")), ("rep", "репосты", ("shares",)),
-       ("dosmotr", "ср. досмотр, с", ("ig_reels_avg_watch_time", "avgWatchTime", "avg_watch_time")),
-       ("podp", "подписки", ("follows", "followers_gained"))]
+INS = [("oxvat", "охват", ("reach",)), ("sohr", "сохр.", ("saved", "saves")), ("rep", "репосты", ("shares", "reposts")),
+       ("dosmotr", "ср. досмотр, с", ("ig_reels_avg_watch_time", "avgwatchtime", "averagewatchtime", "avg_watch_time")),
+       ("polnyi", "досмотр до конца", ("fullwatchrate", "full_watch_rate", "completionrate")),
+       ("skip", "пролистали", ("skiprate", "reels_skip_rate", "skip_rate")),
+       ("podp", "подписки", ("follows", "followscount", "followers_gained")),
+       ("profil", "в профиль", ("profilevisits", "profile_visits"))]
 
 
 def ins_znach(r, klyuchi):
-    i = r.get("insaity") or {}
-    for k in klyuchi:
-        if i.get(k) is not None:
-            return i[k]
+    """Ключ ищем по последней части имени без регистра: ChatPlace отдаёт метрики вложенно (insta.py их расплющивает)."""
+    for k, v in (r.get("insaity") or {}).items():
+        if k.split(".")[-1].lower() in klyuchi and isinstance(v, (int, float)):
+            return v
     return None
 
 
@@ -153,6 +156,13 @@ def nedelya(a):
     est_ins = any(r.get("insaity") for r in mes)
     L.append("- Приватная статистика (охват, сохранения, репосты, досмотр, подписки): " +
              ("есть — смотри колонку «доп.»" if est_ins else "**нет** — только просмотры, лайки, комменты. Подключить — `модули/аудит.md` §1."))
+    if est_ins:
+        L.append("- Приватные медианы недели: " + "; ".join(
+            f"{im} {ch(med([ins_znach(r, kl) for r in ned]))}" for _, im, kl in INS if any(ins_znach(r, kl) is not None for r in ned)))
+    sv = json.loads(f.read_text(encoding="utf-8")).get("insaity_svodka") or {}
+    if sv.get("metrics") or sv.get("breakdowns"):
+        L += ["", "## Аккаунт за 30 дней (ChatPlace, приватно)", "```", json.dumps({k: sv.get(k) for k in ("metrics", "breakdowns")},
+                                                                                     ensure_ascii=False)[:3000], "```"]
     L += ["", "## Ролики недели (лучшие сверху)", "| Просмотры | Дата (UTC) | Формат | Длина | Хук / первая строка | Папка · доп. |",
           "|---|---|---|---|---|---|"] + [stroka(r) for r in ned]
     if not ned:
