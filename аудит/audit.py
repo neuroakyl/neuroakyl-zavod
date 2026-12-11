@@ -112,7 +112,7 @@ def ch(x):
 
 
 INS = [("oxvat", "охват", ("reach",)), ("sohr", "сохр.", ("saved", "saves")), ("rep", "репосты", ("shares", "reposts")),
-       ("dosmotr", "ср. досмотр, с", ("ig_reels_avg_watch_time", "avgwatchtime", "averagewatchtime", "avg_watch_time")),
+       ("dosmotr", "ср. досмотр, с", ("ig_reels_avg_watch_time", "avgwatchtime", "avgwatchtimesec", "averagewatchtime", "avg_watch_time")),
        ("polnyi", "досмотр до конца", ("fullwatchrate", "full_watch_rate", "completionrate")),
        ("skip", "пролистали", ("skiprate", "reels_skip_rate", "skip_rate")),
        ("podp", "подписки", ("follows", "followscount", "followers_gained")),
@@ -127,8 +127,22 @@ def ins_znach(r, klyuchi):
     return None
 
 
+DOLI = ("polnyi", "skip")  # доли 0–1 → проценты
+
+
+def ins_ch(kod, v):
+    if v is None:
+        return "—"
+    return f"{v * 100:.0f} %" if kod in DOLI else ch(round(v, 1) if isinstance(v, float) else v)
+
+
+def med_f(xs):
+    xs = [x for x in xs if x is not None]
+    return statistics.median(xs) if xs else None
+
+
 def stroka(r):
-    dop = " · ".join(f"{im} {ch(v)}" for _, im, kl in INS if (v := ins_znach(r, kl)) is not None)
+    dop = " · ".join(f"{im} {ins_ch(kod, v)}" for kod, im, kl in INS if (v := ins_znach(r, kl)) is not None)
     huk = (r.get("tema") or r.get("huk") or "").replace("\n", " ")[:110]  # первая строка подписи; разбор ChatPlace часто описывает кадр, а не хук
     return (f"| {ch(r.get('prosmotry'))} | {(r.get('data') or '')[:16]} | {r.get('format') or '—'} | {r.get('dlina_s') or '?'} с | "
             f"{huk} | {r.get('papka') or ''} {('· ' + dop) if dop else ''} |")
@@ -158,7 +172,7 @@ def nedelya(a):
              ("есть — смотри колонку «доп.»" if est_ins else "**нет** — только просмотры, лайки, комменты. Подключить — `модули/аудит.md` §1."))
     if est_ins:
         L.append("- Приватные медианы недели: " + "; ".join(
-            f"{im} {ch(med([ins_znach(r, kl) for r in ned]))}" for _, im, kl in INS if any(ins_znach(r, kl) is not None for r in ned)))
+            f"{im} {ins_ch(kod, med_f([ins_znach(r, kl) for r in ned]))}" for kod, im, kl in INS if any(ins_znach(r, kl) is not None for r in ned)))
     sv = json.loads(f.read_text(encoding="utf-8")).get("insaity_svodka") or {}
     if sv.get("metrics") or sv.get("breakdowns"):
         L += ["", "## Аккаунт за 30 дней (ChatPlace, приватно)", "```", json.dumps({k: sv.get(k) for k in ("metrics", "breakdowns")},
