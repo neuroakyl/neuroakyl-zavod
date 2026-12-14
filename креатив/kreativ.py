@@ -30,6 +30,7 @@ KARTINKI = {
 KLIPY = {  # кредитов за секунду; (разрешение, звук)
     "bytedance/seedance-2-fast": {("480p", False): 7, ("720p", False): 15, ("480p", True): 7, ("720p", True): 15},
     "bytedance/seedance-2": {("480p", False): 12, ("720p", False): 25, ("480p", True): 12, ("720p", True): 25},
+    "bytedance/seedance-2-5": {("480p", False): 28, ("720p", False): 63, ("480p", True): 28, ("720p", True): 63},  # kie.ai 04.12.2026
     "kling-3.0/video": {("std", False): 15.1, ("std", True): 22.7, ("pro", False): 20.2, ("pro", True): 30.2},
 }
 # kod — клипы не генерируем, картинку двигает монтаж (самое дешёвое); klip: true у важных кадров всё равно уйдёт в модель связки
@@ -37,7 +38,7 @@ SVYAZKI = {
     "kod": dict(kartinka="nano-banana-2", kachestvo="2K", klip="bytedance/seedance-2-fast", razreshenie="480p"),
     "deshevo": dict(kartinka="nano-banana-2", kachestvo="2K", klip="bytedance/seedance-2-fast", razreshenie="480p"),
     "baza": dict(kartinka="nano-banana-pro", kachestvo="2K", klip="kling-3.0/video", razreshenie="std"),
-    "kachestvo": dict(kartinka="nano-banana-pro", kachestvo="4K", klip="bytedance/seedance-2", razreshenie="720p"),
+    "kachestvo": dict(kartinka="nano-banana-pro", kachestvo="4K", klip="bytedance/seedance-2-5", razreshenie="720p"),
 }
 # Религиозный запрет: пророков и Всевышнего не изображаем ни в одном проекте, настройкой не снимается
 ZAPRET = r"пророк|мухамм[аеу]д|мухаммад|магомет|ﷺ|пайгамбар|prophet|muhamm[ae]d|mohamm[ae]d|allah|аллах|кудай"

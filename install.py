@@ -1,9 +1,9 @@
 """Установка контент-завода — Mac и Windows, без прав администратора. Запускает Claude Code (см. УСТАНОВКА.md).
 
-  py install.py                                   всё: монтаж, парсер, карусели
-  py install.py --chasti montazh,parser           только эти части: montazh, parser, karuseli, bot, mult
+  py install.py                                   всё: монтаж, парсер, карусели, слух (расшифровка речи на компьютере)
+  py install.py --chasti montazh,parser           только эти части: montazh, parser, karuseli, sluh, bot, mult
   py install.py --light                           монтаж без полных библиотек анимаций (~90 МБ вместо ~0,5 ГБ)
-  py install.py --light --bez-paka                слабый интернет: без пака звуков и карты, их докачает повторный запуск без флага
+  py install.py --light --bez-paka                слабый интернет: без пака звуков, карты и слуха (~3 ГБ), их докачает повторный запуск без флага
   (Mac: python3 вместо py; через пакет «Умный Claude»: sh "$HOME/.claude/umnyi/bin/py" install.py …)
 
 Код завода живёт в ~/.claude/skills/zavod и обновляется git pull. Данные человека — только в Projects/завод
@@ -19,15 +19,16 @@ import zavod_obshchee as Z
 SKILLS = ROOT.parent
 REPOS = {"montazh": "https://github.com/neuroakyl/neuroakyl-montazh", "parser": "https://github.com/neuroakyl/instagram-parser"}
 DIRS = {"montazh": "montazh", "parser": "instagram-parser"}
-KLYUCHI = ["KIE_API_KEY", "BUFFER_API_KEY", "APIFY_TOKEN", "GEMINI_API_KEY", "ELEVENLABS_API_KEY", "HEYGEN_API_KEY", "TELEGRAM_BOT_TOKEN"]
+KLYUCHI = ["KIE_API_KEY", "BUFFER_API_KEY", "APIFY_TOKEN", "GEMINI_API_KEY", "ELEVENLABS_API_KEY", "HEYGEN_API_KEY", "TELEGRAM_BOT_TOKEN",
+           "PIXABAY_KEY", "AUPHONIC_API_KEY"]
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--chasti", default="montazh,parser,karuseli")
+ap.add_argument("--chasti")
 ap.add_argument("--light", action="store_true")
 ap.add_argument("--bez-paka", action="store_true")
 ap.add_argument("--istochnik", help="для теста: папка с локальными копиями репозиториев вместо GitHub")
 a = ap.parse_args()
-want = [x.strip() for x in a.chasti.split(",") if x.strip()]
+want = [x.strip() for x in (a.chasti or "montazh,parser,karuseli,sluh").split(",") if x.strip()]
 bad = []
 
 
@@ -119,6 +120,8 @@ for part in want:
         ok(f"мульт: Higgsfield CLI стоит ({hf}). Вход: higgsfield auth login — человек входит в браузере; проверка: креатив/мульт/mult.py proverka")
     elif part == "bot":
         ok("бот: ставится по модули/бот.md (нужен Bun и токен от @BotFather) — это урок 7")
+    elif part == "sluh":
+        pass  # после монтажа: слуху нужен его ffmpeg (раздел 5)
     else:
         err(f"нет такой части: {part}")
 
@@ -133,6 +136,18 @@ if "montazh" in want and (SKILLS / "montazh" / "install.py").exists():
         if "~/Videos/монтаж/" in s:
             ml.write_text(s.replace("`~/Videos/монтаж/`", f"`{(zv / 'ролики').as_posix()}/`"), encoding="utf-8")
             ok(f"монтаж складывает ролики в {zv / 'ролики'}")
+
+if "sluh" in want:
+    print("5. Слух: расшифровка кыргызской и русской речи на этом компьютере (~3 ГБ, один раз)")
+    sl = SKILLS / "montazh" / "инструменты" / "sluh.py"
+    if not sl.exists():
+        err("слух: нет навыка монтажа, в нём лежит его установщик — сначала install.py --chasti montazh,sluh")
+    elif not a.chasti and (a.light or a.bez_paka):
+        warn("слух пропущен: слабый интернет. Поставить по Wi-Fi: install.py --chasti sluh. До этого живую запись на кыргызском не нарезать")
+    elif subprocess.run([sys.executable, "-I", "-X", "utf8", str(sl), "postavit"]).returncode:
+        (err if a.chasti else warn)("слух не встал, причина строкой выше; остальной завод работает. Ещё раз: install.py --chasti sluh")
+    else:
+        ok("слух стоит: запись на кыргызском и русском превращается в слова со временем, без ключей и интернета")
 
 print()
 if bad:

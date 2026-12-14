@@ -3,6 +3,7 @@
 # Запуск: bash test/chistaya-ustanovka.sh <пустая папка> <папка пакета umnyi-claude> <папка с копиями montazh и instagram-parser>
 #   третий аргумент — локальные git-копии монтажа и парсера (install.py --istochnik); без него они с GitHub;
 #   «github» — и сам завод клонируется с GitHub (проверка того, что получит ученик).
+#   BEZ_SLUHA=1 — без живой записи (слух ставит ещё ~1 ГБ пакетов и модель).
 # Денег не тратит: генерации и Apify — заглушки (--fake). Сеть нужна для pip, Node и npm (кэши берутся с настоящего HOME).
 set -u
 ZAVOD="$(cd "$(dirname "$0")/.." && pwd)"
@@ -76,5 +77,10 @@ printf '%s' '{"mesyac":"2026-12","edinicy":[{"id":"R01","format":"reels","data":
 py "$Z/план/plan.py" dalshe 2>&1 | grep -q "не утверждён" && py "$Z/план/plan.py" proverit > /dev/null && py "$Z/план/plan.py" da > /dev/null \
   && py "$Z/план/plan.py" dalshe --format reels | grep -q '"R01"' && ls "$PL/план-2026-12.md" > /dev/null \
   && pass "контент-план: без «да» не выдаёт, после «да» даёт следующий пункт" || nope "контент-план очередью"
+
+if [ "${BEZ_SLUHA:-}" != 1 ] && [ "$(uname)" = Darwin ]; then
+  echo "== 7. Живая запись → готовый рилс"
+  REAL_HOME="$REAL_HOME" bash "$Z/test/zhivaya-zapis.sh" "$HOME" && pass "живая запись: от записи до сдачи" || nope "живая запись"
+fi
 
 echo; echo "ИТОГ: ✓ $ok, ✗ $fail"; [ "$fail" = 0 ]

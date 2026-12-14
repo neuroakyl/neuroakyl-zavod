@@ -70,6 +70,11 @@ else:
     ok("Remotion (движок рендера)") if nm.exists() else bad("нет пакетов Remotion", "install.py --chasti montazh")
     pak = m / "внешнее" / "пак" / "каталог.json"
     ok("пак монтажёра (звуки, переходы)") if pak.exists() else warn("пак монтажёра не скачан: ролики соберутся, позже — install.py без --bez-paka")
+    sl = m / "инструменты" / "sluh.py"
+    if sl.exists() and zapusk(sys.executable, "-I", "-X", "utf8", sl, "est").returncode == 0:
+        ok("слух: расшифровка кыргызской и русской речи на этом компьютере")
+    else:
+        warn("слух не стоит — нужен для живой записи и субтитров на кыргызском: install.py --chasti sluh (~3 ГБ, по Wi-Fi)")
     if Z.WIN:
         warn("на Windows не работают вырезка человека на обложке и поиск лиц (только Mac): обложки — без вырезки")
 ok("парсер Instagram") if (Z.SKILLS / "instagram-parser" / "insta.py").exists() or (Z.HOME / ".claude/skills/instagram-parser/insta.py").exists() \
@@ -77,11 +82,12 @@ ok("парсер Instagram") if (Z.SKILLS / "instagram-parser" / "insta.py").exi
 
 # ключи: только есть / нет, значения не печатаются
 nuzhno = {"KIE_API_KEY": "креатив (Kie)", "ELEVENLABS_API_KEY": "голос без лица (ElevenLabs)", "APIFY_TOKEN": "конкуренты (Apify)",
-          "GEMINI_API_KEY": "расшифровка и кыргызский (Gemini, бесплатно)", "BUFFER_API_KEY": "выкладка (Buffer)",
+          "GEMINI_API_KEY": "разбор чужих видео (Gemini, бесплатно)", "BUFFER_API_KEY": "выкладка (Buffer)",
+          "PIXABAY_KEY": "бесплатные кадры (Pixabay)", "AUPHONIC_API_KEY": "чистка записи голоса (Auphonic)",
           "TELEGRAM_BOT_TOKEN": "Telegram-бот"}
 est = [v for k, v in nuzhno.items() if Z.est_kluch(k)]
 net = [v for k, v in nuzhno.items() if not Z.est_kluch(k)]
-ok(f"ключи заполнены: {', '.join(est)}") if est else warn("ни одного ключа пока нет — подключим по одному, когда понадобятся")
+ok(f"ключи вставлены: {', '.join(est)}. Живые ли они — klyuchi.py") if est else warn("ни одного ключа пока нет — подключим по одному, когда понадобятся")
 if net:
     warn(f"не подключено: {', '.join(net)}. Аватар HeyGen — коннектор claude.ai, ключ не нужен")
 hf = shutil.which("higgsfield")

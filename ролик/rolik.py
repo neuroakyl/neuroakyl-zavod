@@ -5,7 +5,8 @@
         дата в имени — день выхода из плана (--data), иначе сегодня; монтажа ещё нет — папка без движка, сценарий писать можно
   py rolik.py dvizhok ПАПКА        доложить движок монтажа в папку, созданную без него
   py rolik.py zaglushka ПАПКА      черновик без денег и без ключей: голос-заглушка, кадры-заглушки, подписи → черновик.mp4
-  py rolik.py render ПАПКА [ИМЯ]   рендер того, что лежит в движок/src/montazh.json → ПАПКА/ИМЯ.mp4
+  py rolik.py render ПАПКА [ИМЯ]   рендер → ПАПКА/ИМЯ.mp4: живая съёмка и аватар по плану (src/plan.json) или клипы (src/montazh.json) — выбирает сам
+  py rolik.py sdat ПАПКА [ИМЯ]     готовый ролик одной командой: рендер, звук, обложка первым кадром, −14 LUFS, проверки → ПАПКА/ИМЯ.mp4 (готово.mp4)
 
 Заглушка проверяет весь путь (папки, движок, Node, ffmpeg, Remotion, подписи, рендер) — так ученик видит первый ролик до оплаты сервисов.
 Настоящий ролик: голос — golos.py (ElevenLabs) или аватар HeyGen, кадры — broll.py / kreativ.py; модуль своего формата в `модули/`.
@@ -96,6 +97,8 @@ def zaglushka(a):
     p = pathlib.Path(a.chto[0]).resolve() if a.chto else sys.exit("укажи папку ролика")
     info = json.loads((p / "ролик.json").read_text(encoding="utf-8"))
     dv, fmt = p / "движок", info.get("format", "vertical")
+    ch = dv / "src" / "chastota.json"
+    fps = json.loads(ch.read_text(encoding="utf-8"))["fps"] if ch.exists() else 30
     w, h = SIZE[fmt]
     # 1. подписи: черновые тайминги по тексту сценария (как до озвучки в монтаже)
     t = p / "исходники" / "текст-для-заглушки.txt"
@@ -113,22 +116,28 @@ def zaglushka(a):
     while ostalos > 0.05:
         d = round(min(3.0, ostalos), 2)
         imya = f"zaglushka-{i:02d}.mp4"
-        src = f"testsrc2=size={w}x{h}:rate=30:duration={d}" if (lico and i % 2 == 0) else \
-            f"gradients=size={w}x{h}:rate=30:duration={d}:n=3:seed={i * 7 + 1}:speed=0.03"
+        src = f"testsrc2=size={w}x{h}:rate={fps}:duration={d}" if (lico and i % 2 == 0) else \
+            f"gradients=size={w}x{h}:rate={fps}:duration={d}:n=3:seed={i * 7 + 1}:speed=0.03"
         ff("-f", "lavfi", "-i", src, "-pix_fmt", "yuv420p", "-c:v", "libx264", "-preset", "veryfast", kl / imya)
         klipy.append({"src": f"klipy/{imya}", "ot": 0, "do": d, "zvuk": False, "perehod": "fade" if i else "cut", "kamera": "in"})
         ostalos, i = round(ostalos - d, 2), i + 1
     m = {"format": fmt, "klipy": klipy, "golos": "voice.wav", "muzyka": None, "muzykaDb": -22, "subtitry": True}
     (dv / "src" / "montazh.json").write_text(json.dumps(m, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"заглушка: {len(words)} слов, {dlit} с, {len(klipy)} кусков")
-    render(a, imya="черновик")
+    render(a, imya="черновик", comp="Klipy")
 
 
-def render(a, imya=None):
+def kompoziciya(p):
+    """Вертикаль с планом фраз (живая съёмка, аватар) — Reel; клипы подряд, горизонталь, заглушки — Klipy."""
+    info = json.loads((p / "ролик.json").read_text(encoding="utf-8")) if (p / "ролик.json").exists() else {}
+    return "Reel" if (p / "движок" / "src" / "plan.json").exists() and info.get("format", "vertical") == "vertical" else "Klipy"
+
+
+def render(a, imya=None, comp=None):
     p = pathlib.Path(a.chto[0]).resolve()
     imya = imya or (a.chto[1] if len(a.chto) > 1 else "видео")
     out = p / f"{imya}.mp4"
-    env = dict(os.environ, COMP="Klipy")
+    env = dict(os.environ, COMP=comp or kompoziciya(p))
     print("рендер (первый раз движок сам скачает браузер для рендера ~100 МБ)…", flush=True)
     r = subprocess.run([Z.programma("node"), "render.mjs", str(out)], cwd=p / "движок", env=env)
     if r.returncode or not out.exists():
@@ -138,12 +147,28 @@ def render(a, imya=None):
     print(f"готово: {out} ({d} с, {out.stat().st_size // 1024} КБ)")
 
 
+def sdat(a):
+    """Одна команда вместо трёх: забыть звук или обложку нельзя. Рендер живёт в рендер/ — без него deliver.py не сверит свежесть кода."""
+    p = pathlib.Path(a.chto[0]).resolve() if a.chto else sys.exit("укажи папку ролика")
+    dv, r, gotovo = p / "движок", p / "рендер", p / f"{a.chto[1] if len(a.chto) > 1 else 'готово'}.mp4"
+    if not (p / "cover.jpg").exists():
+        sys.exit("нет обложки cover.jpg: сначала обложка — навык montazh, oblozhka.py sdelat из папки движка")
+    r.mkdir(exist_ok=True)
+    env = dict(os.environ, COMP=kompoziciya(p))
+    print(f"рендер ({env['COMP']}), минута ролика — это 5–15 минут…", flush=True)
+    for skript, kuda in (("render.mjs", r / "видео.mp4"), ("audio.mjs", r / "звук.wav")):
+        if subprocess.run([Z.programma("node"), skript, str(kuda)], cwd=dv, env=env).returncode or not kuda.exists():
+            sys.exit(f"{skript} не прошёл: смотри строки выше")
+    sys.exit(subprocess.run([sys.executable, "-I", str(Z.MONTAZH / "инструменты" / "deliver.py"), str(r / "видео.mp4"), str(r / "звук.wav"), str(p / "cover.jpg"),
+                             str(gotovo), "--src", str(dv / "src")]).returncode)
+
+
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-ap.add_argument("cmd", choices=["new", "dvizhok", "zaglushka", "render"])
+ap.add_argument("cmd", choices=["new", "dvizhok", "zaglushka", "render", "sdat"])
 ap.add_argument("chto", nargs="*")
 ap.add_argument("--tip", default="bez-lica", choices=list(TIPY))
 ap.add_argument("--format", default="vertical", choices=list(SIZE))
 ap.add_argument("--data")
 ap.add_argument("--id")
 A = ap.parse_args()
-{"new": new, "dvizhok": dvizhok, "zaglushka": zaglushka, "render": render}[A.cmd](A)
+{"new": new, "dvizhok": dvizhok, "zaglushka": zaglushka, "render": render, "sdat": sdat}[A.cmd](A)
