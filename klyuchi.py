@@ -2,7 +2,7 @@
 """Живая проверка ключей: каждый сервис спрашивается по-настоящему. Денег не тратит, сами ключи не показывает.
 
   py klyuchi.py                все ключи завода
-  py klyuchi.py gemini kie     только эти: kie, elevenlabs, auphonic, gemini, pixabay, apify, buffer, telegram
+  py klyuchi.py gemini kie     только эти: kie, elevenlabs, auphonic, gemini, pixabay, apify, buffer, telegram, akkaunt
 
 Ключи лежат в ~/.claude/.env, по одному на строку: ИМЯ=ключ. Claude этот файл не читает, человек вставляет сам.
 ✓ работает · ! ещё не вставлен · ✗ вставлен, но не работает (рядом — что сделать)
@@ -108,6 +108,14 @@ def buffer(k):
     return (True, "подключены: " + ", ".join(est)) if est else (False, "ключ живой, но площадок нет: подключи их на buffer.com, раздел Channels")
 
 
+def akkaunt(k):
+    """Пару TG_API_ID + TG_API_HASH проверяет сам Telegram (токен входа по QR: никому ничего не шлёт), заодно — есть ли вход."""
+    r = subprocess.run([sys.executable, "-X", "utf8", str(ROOT / "бот" / "akkaunt.py"), "proverka", "--kratko"], capture_output=True,
+                       text=True, encoding="utf-8", errors="replace", timeout=180)
+    stroka = (r.stdout.strip().splitlines() or [r.stderr.strip()[-200:] or "?"])[-1]
+    return r.returncode == 0, stroka
+
+
 SPISOK = {
     "kie": ("KIE_API_KEY", "Kie, кадры и клипы", kie),
     "elevenlabs": ("ELEVENLABS_API_KEY", "ElevenLabs, голос", elevenlabs),
@@ -117,6 +125,7 @@ SPISOK = {
     "apify": ("APIFY_TOKEN", "Apify, цифры Instagram", apify),
     "buffer": ("BUFFER_API_KEY", "Buffer, выкладка", buffer),
     "telegram": ("TELEGRAM_BOT_TOKEN", "Telegram-бот", telegram),
+    "akkaunt": ("TG_API_ID", "Telegram-аккаунт, файлы до 2 ГБ", akkaunt),
 }
 
 

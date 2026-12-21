@@ -1,7 +1,7 @@
 """Установка контент-завода — Mac и Windows, без прав администратора. Запускает Claude Code (см. УСТАНОВКА.md).
 
-  py install.py                                   всё: монтаж, парсер, карусели, слух (расшифровка речи на компьютере)
-  py install.py --chasti montazh,parser           только эти части: montazh, parser, karuseli, sluh, bot, mult
+  py install.py                                   всё: монтаж, парсер, карусели, слух (расшифровка речи на компьютере), аккаунт Telegram
+  py install.py --chasti montazh,parser           только эти части: montazh, parser, karuseli, sluh, akkaunt, bot, mult
   py install.py --light                           монтаж без полных библиотек анимаций (~90 МБ вместо ~0,5 ГБ)
   py install.py --light --bez-paka                слабый интернет: без пака звуков, карты и слуха (~3 ГБ), их докачает повторный запуск без флага
   (Mac: python3 вместо py; через пакет «Умный Claude»: sh "$HOME/.claude/umnyi/bin/py" install.py …)
@@ -20,7 +20,7 @@ SKILLS = ROOT.parent
 REPOS = {"montazh": "https://github.com/neuroakyl/neuroakyl-montazh", "parser": "https://github.com/neuroakyl/instagram-parser"}
 DIRS = {"montazh": "montazh", "parser": "instagram-parser"}
 KLYUCHI = ["KIE_API_KEY", "BUFFER_API_KEY", "APIFY_TOKEN", "GEMINI_API_KEY", "ELEVENLABS_API_KEY", "HEYGEN_API_KEY", "TELEGRAM_BOT_TOKEN",
-           "PIXABAY_KEY", "AUPHONIC_API_KEY"]
+           "PIXABAY_KEY", "AUPHONIC_API_KEY", "TG_API_ID", "TG_API_HASH"]
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--chasti")
@@ -28,7 +28,7 @@ ap.add_argument("--light", action="store_true")
 ap.add_argument("--bez-paka", action="store_true")
 ap.add_argument("--istochnik", help="для теста: папка с локальными копиями репозиториев вместо GitHub")
 a = ap.parse_args()
-want = [x.strip() for x in (a.chasti or "montazh,parser,karuseli,sluh").split(",") if x.strip()]
+want = [x.strip() for x in (a.chasti or "montazh,parser,karuseli,sluh,akkaunt").split(",") if x.strip()]
 bad = []
 
 
@@ -120,6 +120,11 @@ for part in want:
         ok(f"мульт: Higgsfield CLI стоит ({hf}). Вход: higgsfield auth login — человек входит в браузере; проверка: креатив/мульт/mult.py proverka")
     elif part == "bot":
         ok("бот: ставится по модули/бот.md (нужен Bun и токен от @BotFather) — это урок 7")
+    elif part == "akkaunt":  # файлы до 2 ГБ с Telegram-аккаунта человека (модули/бот.md): Telethon в .venv завода
+        r = subprocess.run([sys.executable, "-X", "utf8", str(ROOT / "бот" / "akkaunt.py"), "postavit"],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
+        ok("аккаунт Telegram: Telethon стоит; ключи my.telegram.org и вход — модули/бот.md, «Файлы больше 50 МБ»") if r.returncode == 0 \
+            else (err if a.chasti else warn)(f"аккаунт Telegram: Telethon не встал ({(r.stdout + r.stderr).strip()[-200:]}); ещё раз: install.py --chasti akkaunt")
     elif part == "sluh":
         pass  # после монтажа: слуху нужен его ffmpeg (раздел 5)
     else:

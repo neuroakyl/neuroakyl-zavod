@@ -2,6 +2,8 @@
 .env*
 !.env.example
 local.md
+*.session
+*.session-journal
 .venv/
 node_modules/
 __pycache__/

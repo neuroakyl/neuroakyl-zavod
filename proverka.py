@@ -95,6 +95,9 @@ ok("Higgsfield CLI (ИИ-мультфильм): вход и кредиты — �
     else warn("Higgsfield CLI не стоит — нужен только для ИИ-мультфильма (install.py --chasti mult)")
 bun = shutil.which("bun") or (Z.HOME / ".bun" / "bin" / ("bun.exe" if Z.WIN else "bun")).exists()
 ok("Bun (для Telegram-бота)") if bun else warn("Bun не стоит — нужен только для Telegram-бота (урок 7)")
+sess = pathlib.Path(os.environ.get("ZAVOD_TG_AKKAUNT") or Z.HOME / ".claude" / "telegram-akkaunt") / "vhod.json"  # вход есть / нет, без сети
+ok("аккаунт Telegram подключён: файлы до 2 ГБ (живой ли — бот/akkaunt.py proverka)") if sess.exists() \
+    else warn("файлы больше 50 МБ бот не шлёт: подключи свой Telegram-аккаунт (модули/бот.md, «Файлы больше 50 МБ»)")
 
 # черновой ролик
 if "--render" in sys.argv and not lomki:
