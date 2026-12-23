@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo.svg" alt="NeuroAkyl" width="440"></p>
+
 # NeuroAkyl · контент-завод с Claude Code
 
 Система, которая ведёт контент от темы до выложенного ролика. Ты говоришь, что нужно, и принимаешь решения в нескольких точках. Остальное делает Claude Code.
